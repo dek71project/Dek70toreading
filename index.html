@@ -41,11 +41,12 @@
 
     /* Friend Cards */
     .user-cards { display: flex; flex-direction: column; gap: 8px; }
-    .user-card { background: #141412; border: 1px solid #2e2d24; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; }
+    .user-card { background: #141412; border: 1px solid #2e2d24; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; gap: 8px; }
     .user-card:hover { background: #222119; border-color: #ffd000; }
     .user-meta { font-size: 12px; color: #b5b09c; margin-top: 2px; }
     .badge { background: rgba(255, 208, 0, 0.15); color: #ffd000; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
-    .time-badge { background: #ffd000; color: #141412; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .friend-badge { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; padding: 2px 8px; border-radius: 6px; font-size: 11px; }
+    .time-badge { background: #ffd000; color: #141412; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: #777568; }
     .status-dot.active { background: #ffd000; box-shadow: 0 0 6px #ffd000; }
     .status-dot.break { background: #f59e0b; }
@@ -110,6 +111,7 @@
         <div class="total-today" id="lobbyTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</div>
         <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
         <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
+        <button class="stats-btn" onclick="openFriendsModal()">🤝 เพื่อนของฉัน (<span id="lobbyFriendCount">0</span>)</button>
       </div>
 
       <div id="savedRoomsSection" class="hidden">
@@ -145,6 +147,7 @@
           <button class="sm stats-btn" onclick="changeMyNameInRoom()">✏️ เปลี่ยนชื่อ (<span id="myCurrentNameLabel">-</span>)</button>
         </div>
         <div class="row" style="flex-wrap: wrap;">
+          <button class="stats-btn" onclick="openFriendsModal()">🤝 เพื่อน (<span id="roomFriendCount">0</span>)</button>
           <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
           <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
           <button class="sm danger" onclick="deleteCurrentRoomAndExit()" title="ลบห้องออกจากรายการถาวร">🗑️ ลบห้อง</button>
@@ -153,7 +156,7 @@
       </div>
 
       <div class="grid">
-        <!-- ตัวจับเวลา -->
+        <!-- ตัวจับเวลาส่วนตัวของแต่ละคน -->
         <div class="card timer-box">
           <div style="margin-bottom: 8px;">
             <span class="total-today" id="roomTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</span>
@@ -167,11 +170,11 @@
 
           <div class="row" style="justify-content:center;">
             <button onclick="changeMode(25, 'กำลังโฟกัส')">โฟกัส 25 น.</button>
-            <button onclick="changeMode(60, 'โฟกัสยาว')">โฟกัส  1 ชม.</button>
+            <button onclick="changeMode(60, 'โฟกัสยาว')">โฟกัส 1 ชม.</button>
             <button onclick="changeMode(10, 'พักเบรก')">พัก 10 น.</button>
           </div>
           <div id="timerDisplay" class="timer">25:00</div>
-          <div id="modeLabel" style="margin-bottom:12px; color:#b5b09c;">โหมด: กำลังโฟกัส</div>
+          <div id="modeLabel" style="margin-bottom:12px; color:#b5b09c;">โหมด: กำลังโฟกัส (เวลาของคุณ)</div>
           <div class="row" style="justify-content:center;">
             <button class="primary" onclick="startTimer()">▶ เริ่มจับเวลา</button>
             <button onclick="pauseTimer()">⏸ หยุดชั่วคราว</button>
@@ -183,7 +186,7 @@
         <div class="card">
           <div class="row" style="justify-content:space-between; margin-bottom:10px;">
             <h3 style="margin:0;">👥 เพื่อนร่วมโต๊ะ</h3>
-            <span style="font-size:12px; color:#b5b09c;">จิ้มที่ชื่อเพื่อดูเวลาแยกวิชา & รอบ</span>
+            <span style="font-size:12px; color:#b5b09c;">จิ้มชื่อเพื่อดูเวลา · กดเพิ่มเพื่อนได้</span>
           </div>
           <div class="user-cards" id="userList"></div>
         </div>
@@ -209,6 +212,28 @@
         <button class="sm" onclick="closeFriendDetailModal()">✕ ปิด</button>
       </div>
       <div id="friendDetailBody" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal 0.5: รายชื่อเพื่อนที่เพิ่มไว้ + เพิ่มเพื่อนด้วยรหัส -->
+  <div id="friendsListModal" class="modal-overlay hidden" onclick="if(event.target===this) closeFriendsModal()">
+    <div class="modal-content" style="max-width:560px;">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="margin:0;">🤝 เพื่อนของฉัน</h3>
+        <button class="sm" onclick="closeFriendsModal()">✕ ปิด</button>
+      </div>
+
+      <div style="background:#141412; border:1px solid #2e2d24; border-radius:12px; padding:12px; margin-top:12px; font-size:12px; color:#b5b09c;">
+        รหัสเพื่อนของคุณ: <strong id="myFriendCodeDisplay" style="color:#ffd000; user-select:all;">-</strong>
+        <button class="sm" style="margin-left:6px;" onclick="copyMyFriendCode()">คัดลอกรหัสฉัน</button>
+      </div>
+
+      <form class="row" style="margin-top:12px;" onsubmit="addFriendByCodeSubmit(event)">
+        <input id="friendCodeInput" placeholder="กรอกรหัสเพื่อน (เช่น uid_xxxxxx)" style="margin:0;">
+        <button class="primary" type="submit" style="white-space:nowrap;">+ เพิ่มเพื่อน</button>
+      </form>
+
+      <div id="savedFriendsList" class="user-cards" style="margin-top:14px;"></div>
     </div>
   </div>
 
@@ -335,6 +360,14 @@
     let activeSessionSubject = null;
     let activeSessionSec = 0;
 
+    // ตัวจับเวลาแยกอิสระของแต่ละคน (ใครจับเวลาคนนั้น)
+    let myTimer = {
+      duration: 25 * 60,
+      left: 25 * 60,
+      running: false,
+      mode: "กำลังโฟกัส"
+    };
+
     const savedName = localStorage.getItem("cozystudy_my_name") || "";
     document.getElementById("myName").value = savedName;
 
@@ -345,11 +378,154 @@
       todaySec: 0,
       subjects: {},
       logs: [],
-      timerMins :25
+      timerMins: 25,
+      timerStatus: { running: false, mode: "กำลังโฟกัส", left: 25 * 60 }
     };
     localStorage.setItem("cozystudy_my_uid", myInfo.id);
     document.getElementById("myGoal").value = myInfo.goal;
     syncDropdownToSubject(myInfo.goal);
+    document.getElementById("myFriendCodeDisplay").textContent = myInfo.id;
+
+    // ระบบเพื่อน (บันทึกไว้ใน localStorage)
+    function getMyFriends() {
+      try { return JSON.parse(localStorage.getItem("cozystudy_friends") || "[]"); }
+      catch (e) { return []; }
+    }
+    function saveMyFriends(list) {
+      localStorage.setItem("cozystudy_friends", JSON.stringify(list));
+      updateFriendCountBadges();
+    }
+    function isFriendId(uid) {
+      return getMyFriends().some(f => f.id === uid);
+    }
+    function updateFriendCountBadges() {
+      const count = getMyFriends().length;
+      const b1 = document.getElementById("lobbyFriendCount");
+      const b2 = document.getElementById("roomFriendCount");
+      if (b1) b1.textContent = count;
+      if (b2) b2.textContent = count;
+    }
+    function addFriendFromUserObj(userObj, event) {
+      if (event) event.stopPropagation();
+      if (!userObj || !userObj.id || userObj.id === myInfo.id) return;
+      const list = getMyFriends();
+      const idx = list.findIndex(f => f.id === userObj.id);
+      const snapshot = {
+        id: userObj.id,
+        name: userObj.name || "เพื่อน",
+        goal: userObj.goal || STUDY_SUBJECTS[0],
+        todaySec: userObj.todaySec || 0,
+        subjects: userObj.subjects || {},
+        logs: userObj.logs || [],
+        timerMins: userObj.timerMins || Math.ceil(((userObj.timerStatus && userObj.timerStatus.left) || 25 * 60) / 60),
+        timerStatus: userObj.timerStatus || { running: false, mode: "กำลังโฟกัส", left: 25 * 60 },
+        updatedAt: Date.now()
+      };
+      if (idx >= 0) list[idx] = { ...list[idx], ...snapshot };
+      else list.unshift(snapshot);
+      saveMyFriends(list);
+      renderUI();
+      if (!document.getElementById("friendsListModal").classList.contains("hidden")) {
+        renderFriendsModalList();
+      }
+      alert(`เพิ่ม "${snapshot.name}" เป็นเพื่อนแล้ว!`);
+    }
+    function removeFriendById(uid) {
+      if (!confirm("ต้องการลบเพื่อนคนนี้ออกจากรายชื่อใช่ไหม?")) return;
+      saveMyFriends(getMyFriends().filter(f => f.id !== uid));
+      renderFriendsModalList();
+      renderUI();
+    }
+    function syncRoomUsersToFriendsCache() {
+      const friends = getMyFriends();
+      if (friends.length === 0) return;
+      let changed = false;
+      roomState.users.forEach(u => {
+        const idx = friends.findIndex(f => f.id === u.id);
+        if (idx >= 0) {
+          friends[idx] = {
+            ...friends[idx],
+            name: u.name || friends[idx].name,
+            goal: u.goal || friends[idx].goal,
+            todaySec: u.todaySec ?? friends[idx].todaySec,
+            subjects: u.subjects || friends[idx].subjects,
+            logs: u.logs || friends[idx].logs,
+            timerMins: u.timerMins ?? friends[idx].timerMins,
+            timerStatus: u.timerStatus || friends[idx].timerStatus,
+            updatedAt: Date.now()
+          };
+          changed = true;
+        }
+      });
+      if (changed) saveMyFriends(friends);
+    }
+    function openFriendsModal() {
+      renderFriendsModalList();
+      document.getElementById("friendsListModal").classList.remove("hidden");
+    }
+    function closeFriendsModal() {
+      document.getElementById("friendsListModal").classList.add("hidden");
+    }
+    function copyMyFriendCode() {
+      navigator.clipboard.writeText(myInfo.id);
+      alert("คัดลอกรหัสเพื่อนของคุณแล้ว: " + myInfo.id);
+    }
+    function addFriendByCodeSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById("friendCodeInput");
+      const code = input.value.trim();
+      if (!code) return;
+      if (code === myInfo.id) return alert("นั่นคือรหัสของตัวเองครับ");
+
+      // ถ้าอยู่ในห้องปัจจุบันและมีเพื่อนคนนี้ในห้อง ให้ดึงข้อมูลสดมาเลย
+      const inRoom = roomState.users.find(u => u.id === code);
+      if (inRoom) {
+        addFriendFromUserObj(inRoom);
+        input.value = "";
+        return;
+      }
+
+      const list = getMyFriends();
+      if (!list.some(f => f.id === code)) {
+        list.unshift({
+          id: code,
+          name: `เพื่อน (${code.slice(-4)})`,
+          goal: STUDY_SUBJECTS[0],
+          todaySec: 0,
+          subjects: {},
+          logs: [],
+          timerMins: 25,
+          timerStatus: { running: false, mode: "กำลังโฟกัส", left: 25 * 60 }
+        });
+        saveMyFriends(list);
+      }
+      input.value = "";
+      renderFriendsModalList();
+    }
+    function renderFriendsModalList() {
+      const friends = getMyFriends();
+      const box = document.getElementById("savedFriendsList");
+      if (friends.length === 0) {
+        box.innerHTML = `<div style="color:#8a8572; font-size:13px; text-align:center; padding:16px;">ยังไม่มีเพื่อนในรายการ กด "+ เพิ่มเพื่อน" ข้างการ์ดเพื่อนในห้องได้เลยครับ</div>`;
+        return;
+      }
+      box.innerHTML = friends.map(f => {
+        const liveInRoom = roomState.users.find(u => u.id === f.id);
+        const data = liveInRoom || f;
+        return `
+          <div class="user-card" onclick="openFriendDetailById('${data.id}')">
+            <div>
+              <div><strong>${data.name}</strong> <span class="friend-badge">เพื่อน</span></div>
+              <div class="user-meta">📖 ${data.goal || STUDY_SUBJECTS[0]} · จับเวลา ${data.timerMins || 25} น.</div>
+            </div>
+            <div class="row">
+              <span class="time-badge">⏱️ ${formatStudyTime(data.todaySec || 0)}</span>
+              <button class="sm danger" onclick="event.stopPropagation(); removeFriendById('${data.id}')">ลบ</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+    updateFriendCountBadges();
 
     function getDateStr(dateObj = new Date()) {
       return `${dateObj.getFullYear()}-${dateObj.getMonth() + 1}-${dateObj.getDate()}`;
@@ -373,14 +549,6 @@
 
     function saveDayData(dateStr, data) {
       localStorage.setItem(`cozystudy_day_${dateStr}`, JSON.stringify(data));
-    }
-
-    function buildLiveSubjectsWithActiveSession(baseSubjects) {
-      const copy = { ...(baseSubjects || {}) };
-      if (activeSessionSec > 0 && activeSessionSubject) {
-        copy[activeSessionSubject] = (copy[activeSessionSubject] || 0) + activeSessionSec;
-      }
-      return copy;
     }
 
     function addStudySecond(subjectName) {
@@ -691,8 +859,7 @@
 
     let roomState = {
       users: [],
-      messages: [],
-      timer: { duration: 25 * 60, left: 25 * 60, running: false, mode: "กำลังโฟกัส" }
+      messages: []
     };
 
     const setStatus = (msg) => document.getElementById("statusMsg").textContent = msg;
@@ -710,6 +877,23 @@
       myInfo.todaySec = tData.total;
       myInfo.subjects = tData.subjects;
       myInfo.logs = tData.logs;
+    }
+
+    function getMySnapshot() {
+      return {
+        id: myInfo.id,
+        name: myInfo.name,
+        goal: myInfo.goal,
+        todaySec: myInfo.todaySec,
+        subjects: myInfo.subjects,
+        logs: myInfo.logs,
+        timerMins: Math.ceil(myTimer.left / 60),
+        timerStatus: {
+          running: myTimer.running,
+          mode: myTimer.mode,
+          left: myTimer.left
+        }
+      };
     }
 
     function changeMyNameInRoom() {
@@ -747,15 +931,7 @@
     }
 
     function pushUserUpdateToRoom() {
-      const payloadUser = {
-        id: myInfo.id,
-        name: myInfo.name,
-        goal: myInfo.goal,
-        todaySec: myInfo.todaySec,
-        subjects: myInfo.subjects,
-        logs: myInfo.logs,
-        timerMins: Math.ceil(roomState.timer.left/60)
-      };
+      const payloadUser = getMySnapshot();
       if (isHost) {
         const idx = roomState.users.findIndex(u => u.id === myInfo.id);
         if (idx >= 0) roomState.users[idx] = { ...roomState.users[idx], ...payloadUser };
@@ -802,7 +978,7 @@
       peer.on("open", () => {
         isHost = true;
         const existingIdx = roomState.users.findIndex(u => u.id === myInfo.id);
-        const meObj = { ...myInfo };
+        const meObj = getMySnapshot();
         if (existingIdx >= 0) roomState.users[existingIdx] = meObj;
         else roomState.users.push(meObj);
 
@@ -842,7 +1018,7 @@
         hostConn = peer.connect(PREFIX + code);
         hostConn.on("open", () => {
           enterRoomUI(code);
-          hostConn.send({ type: "join", user: myInfo });
+          hostConn.send({ type: "join", user: getMySnapshot() });
         });
         hostConn.on("data", (data) => {
           if (data.type === "sync") {
@@ -878,8 +1054,6 @@
         roomState.messages.push({ sender: "ระบบ", text: `${data.name} ออกจากห้อง` });
       } else if (data.type === "chat") {
         roomState.messages.push(data.msg);
-      } else if (data.type === "timer") {
-        roomState.timer = data.timer;
       } else if (data.type === "updateUser") {
         const u = roomState.users.find(user => user.id === data.id);
         if (u) {
@@ -888,70 +1062,67 @@
           if (data.goal !== undefined) u.goal = data.goal;
           if (data.subjects !== undefined) u.subjects = data.subjects;
           if (data.logs !== undefined) u.logs = data.logs;
+          if (data.timerMins !== undefined) u.timerMins = data.timerMins;
+          if (data.timerStatus !== undefined) u.timerStatus = data.timerStatus;
         }
       }
       broadcastState();
     }
 
     function broadcastState() {
+      syncRoomUsersToFriendsCache();
       renderUI();
       connections.forEach(c => { if (c.open) c.send({ type: "sync", state: roomState }); });
     }
 
-    function sendAction(payload) {
+    function sendChatMessage(msg) {
       if (isHost) {
-        if (payload.type === "chat") roomState.messages.push(payload.msg);
-        if (payload.type === "timer") roomState.timer = payload.timer;
+        roomState.messages.push(msg);
         broadcastState();
       } else if (hostConn && hostConn.open) {
-        hostConn.send(payload);
+        hostConn.send({ type: "chat", msg });
       }
     }
 
+    // ตัวจับเวลาส่วนตัวของแต่ละคน (นับแยกอิสระ ไม่กระทบคนอื่น)
     setInterval(() => {
-      const isStudying = roomState.timer.running && roomState.timer.mode !== "พักเบรก";
+      if (!myTimer.running) return;
 
-      if (currentRoomCode && isStudying && roomState.timer.left > 0) {
-        const currentSubj = (document.getElementById("activeSubjectInput").value.trim() || myInfo.goal || STUDY_SUBJECTS[0]);
-        if (activeSessionSubject && activeSessionSubject !== currentSubj) {
-          commitCurrentSessionLog();
-        }
-        activeSessionSubject = currentSubj;
-        activeSessionSec += 1;
-        myInfo.goal = currentSubj;
-        myInfo.todaySec = addStudySecond(currentSubj);
+      const isStudying = myTimer.mode !== "พักเบรก";
 
-        if (isHost) {
-          const me = roomState.users.find(u => u.id === myInfo.id);
-          if (me) {
-            me.todaySec = myInfo.todaySec;
-            me.goal = myInfo.goal;
-            me.subjects = myInfo.subjects;
-            me.logs = myInfo.logs;
+      if (myTimer.left > 0) {
+        myTimer.left -= 1;
+
+        if (isStudying) {
+          const currentSubj = (document.getElementById("activeSubjectInput").value.trim() || myInfo.goal || STUDY_SUBJECTS[0]);
+          if (activeSessionSubject && activeSessionSubject !== currentSubj) {
+            commitCurrentSessionLog();
           }
-        } else if (hostConn && hostConn.open && myInfo.todaySec % 2 === 0) {
-          hostConn.send({
-            type: "updateUser",
-            id: myInfo.id,
-            name: myInfo.name,
-            todaySec: myInfo.todaySec,
-            goal: myInfo.goal,
-            subjects: myInfo.subjects,
-            logs: myInfo.logs
-          });
+          activeSessionSubject = currentSubj;
+          activeSessionSec += 1;
+          myInfo.goal = currentSubj;
+          myInfo.todaySec = addStudySecond(currentSubj);
+        }
+
+        if (currentRoomCode) {
+          if (isHost) {
+            const me = roomState.users.find(u => u.id === myInfo.id);
+            if (me) {
+              Object.assign(me, getMySnapshot());
+            }
+            broadcastState();
+          } else if (hostConn && hostConn.open) {
+            pushUserUpdateToRoom();
+          }
         }
         renderUI();
-      }
-
-      if (isHost && roomState.timer.running) {
-        if (roomState.timer.left > 0) {
-          roomState.timer.left--;
-          broadcastState();
-        } else {
-          roomState.timer.running = false;
-          roomState.messages.push({ sender: "⏰ แจ้งเตือน", text: "หมดเวลาแล้ว! พักสายตากันหน่อย" });
-          broadcastState();
+      } else {
+        myTimer.running = false;
+        commitCurrentSessionLog();
+        if (currentRoomCode) {
+          sendChatMessage({ sender: "⏰ แจ้งเตือน", text: `${myInfo.name} หมดเวลาจับเวลาส่วนตัวแล้ว!` });
         }
+        renderUI();
       }
     }, 1000);
 
@@ -959,23 +1130,35 @@
       const currentSubj = (document.getElementById("activeSubjectInput").value.trim() || myInfo.goal || STUDY_SUBJECTS[0]);
       activeSessionSubject = currentSubj;
       activeSessionSec = 0;
-      if (roomState.timer.left <= 0) roomState.timer.left = roomState.timer.duration;
-      sendAction({ type: "timer", timer: { ...roomState.timer, running: true } });
+      if (myTimer.left <= 0) myTimer.left = myTimer.duration;
+      myTimer.running = true;
+      pushUserUpdateToRoom();
+      renderUI();
     }
 
     function pauseTimer() {
+      myTimer.running = false;
       commitCurrentSessionLog();
-      sendAction({ type: "timer", timer: { ...roomState.timer, running: false } });
+      pushUserUpdateToRoom();
+      renderUI();
     }
 
     function resetTimer() {
+      myTimer.running = false;
+      myTimer.left = myTimer.duration;
       commitCurrentSessionLog();
-      sendAction({ type: "timer", timer: { ...roomState.timer, left: roomState.timer.duration, running: false } });
+      pushUserUpdateToRoom();
+      renderUI();
     }
 
     function changeMode(mins, mode) {
+      myTimer.running = false;
+      myTimer.duration = mins * 60;
+      myTimer.left = mins * 60;
+      myTimer.mode = mode;
       commitCurrentSessionLog();
-      sendAction({ type: "timer", timer: { duration: mins * 60, left: mins * 60, running: false, mode } });
+      pushUserUpdateToRoom();
+      renderUI();
     }
 
     function sendChat(e) {
@@ -984,7 +1167,7 @@
       const text = input.value.trim();
       if (!text) return;
       input.value = "";
-      sendAction({ type: "chat", msg: { sender: myInfo.name, text } });
+      sendChatMessage({ sender: myInfo.name, text });
     }
 
     function enterRoomUI(code) {
@@ -1010,33 +1193,50 @@
       location.reload();
     }
 
-    function getStatusIndicator() {
-      if (!roomState.timer.running) return `<span class="status-dot"></span>รอเริ่ม`;
-      if (roomState.timer.mode === "พักเบรก") return `<span class="status-dot break"></span>พักเบรก`;
+    function getStatusIndicatorForUser(u, isMe) {
+      const t = isMe ? myTimer : (u.timerStatus || { running: false, mode: "กำลังโฟกัส", left: (u.timerMins || 25) * 60 });
+      if (!t.running) return `<span class="status-dot"></span>รอเริ่ม`;
+      if (t.mode === "พักเบรก") return `<span class="status-dot break"></span>พักเบรก`;
       return `<span class="status-dot active"></span>กำลังโฟกัส`;
     }
 
     function renderUI() {
-      const m = String(Math.floor(roomState.timer.left / 60)).padStart(2, "0");
-      const s = String(roomState.timer.left % 60).padStart(2, "0");
+      syncRoomUsersToFriendsCache();
+      const m = String(Math.floor(myTimer.left / 60)).padStart(2, "0");
+      const s = String(myTimer.left % 60).padStart(2, "0");
       document.getElementById("timerDisplay").textContent = `${m}:${s}`;
-      document.getElementById("modeLabel").textContent = `โหมด: ${roomState.timer.mode}`;
+      document.getElementById("modeLabel").textContent = `โหมด: ${myTimer.mode} (ตัวจับเวลาของคุณ)`;
       document.getElementById("roomTodayTime").textContent = `⏱️ เวลารวมวันนี้: ${formatStudyTime(myInfo.todaySec)}`;
+      document.getElementById("lobbyTodayTime").textContent = `⏱️ เวลารวมวันนี้: ${formatStudyTime(myInfo.todaySec)}`;
       document.getElementById("myCurrentNameLabel").textContent = myInfo.name;
 
-      const usersToShow = roomState.users.length > 0 ? roomState.users : [myInfo];
+      const usersToShow = roomState.users.length > 0 ? roomState.users : [getMySnapshot()];
       document.getElementById("userList").innerHTML = usersToShow.map(u => {
         const isMe = u.id === myInfo.id;
         const name = isMe ? myInfo.name : u.name;
         const goal = isMe ? myInfo.goal : (u.goal || STUDY_SUBJECTS[0]);
         const sec = isMe ? myInfo.todaySec : (u.todaySec || 0);
+        const minsVal = isMe
+          ? Math.ceil(myTimer.left / 60)
+          : (u.timerStatus && typeof u.timerStatus.left === "number" ? Math.ceil(u.timerStatus.left / 60) : (u.timerMins || 25));
+        const alreadyFriend = isFriendId(u.id);
+
         return `
-          <div class="user-card" onclick="openFriendDetail('${u.id}')">
+          <div class="user-card" onclick="openFriendDetailById('${u.id}')">
             <div>
-              <div><strong>${name}</strong> ${isMe ? `<span class="badge">คุณ</span>` : ""}</div>
-              <div class="user-meta">${getStatusIndicator()} (${isMe ? Math.ceil(roomState.timer.left/60) :(u.timerMins || 25)} น.) · 📖 ${goal}</div>
+              <div>
+                <strong>${name}</strong>
+                ${isMe ? `<span class="badge">คุณ</span>` : ""}
+                ${!isMe && alreadyFriend ? `<span class="friend-badge">เพื่อนแล้ว</span>` : ""}
+              </div>
+              <div class="user-meta">${getStatusIndicatorForUser(u, isMe)} (${minsVal} น.) · 📖 ${goal}</div>
             </div>
-            <span class="time-badge">⏱️ ${formatStudyTime(sec)}</span>
+            <div class="row">
+              ${!isMe && !alreadyFriend
+                ? `<button type="button" class="sm stats-btn" onclick="addFriendFromUserObj({id:'${u.id}',name:'${String(name).replace(/'/g, "\\'")}',goal:'${String(goal).replace(/'/g, "\\'")}',todaySec:${sec}}, event)">+ เพิ่มเพื่อน</button>`
+                : ""}
+              <span class="time-badge">⏱️ ${formatStudyTime(sec)}</span>
+            </div>
           </div>`;
       }).join("");
 
@@ -1047,10 +1247,13 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    function openFriendDetail(uid) {
-      const u = (uid === myInfo.id)
-        ? myInfo
-        : roomState.users.find(item => item.id === uid);
+    function openFriendDetailById(uid) {
+      let u = null;
+      if (uid === myInfo.id) {
+        u = myInfo;
+      } else {
+        u = roomState.users.find(item => item.id === uid) || getMyFriends().find(item => item.id === uid);
+      }
       if (!u) return;
 
       const totalSec = u.todaySec || 0;
@@ -1082,8 +1285,14 @@
             </div>`).join("")
         : `<div style="margin-top:12px; color:#8a8572; font-size:12px;">💡 เมื่อกดหยุดชั่วคราว/รีเซ็ต/เปลี่ยนวิชา รอบที่อ่านเสร็จจะขึ้นในรายการนี้ทันที</div>`;
 
+      const isMe = u.id === myInfo.id;
+      const friendBtnHtml = (!isMe && !isFriendId(u.id))
+        ? `<div style="margin-bottom:10px;"><button class="sm stats-btn" onclick="addFriendFromUserObj({id:'${u.id}',name:'${String(u.name).replace(/'/g, "\\'")}',goal:'${String(u.goal || STUDY_SUBJECTS[0]).replace(/'/g, "\\'")}',todaySec:${totalSec}})">+ เพิ่มเป็นเพื่อน</button></div>`
+        : "";
+
       document.getElementById("friendDetailTitle").textContent = `👤 ${u.name}`;
       document.getElementById("friendDetailBody").innerHTML = `
+        ${friendBtnHtml}
         <div class="stat-box" style="margin-bottom:12px;">
           <div style="font-size:12px; color:#b5b09c;">เวลารวมวันนี้</div>
           <div class="val">${formatStudyTime(totalSec)}</div>
