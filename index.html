@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dek70 - ห้องอ่านหนังสือออนไลน์</title>
+  <title>Dek 70 - ห้องอ่านหนังสือออนไลน์</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
@@ -103,13 +103,8 @@
   <div class="container">
     <!-- หน้าล็อบบี้ -->
     <div id="lobby" class="card">
-      <h1>📚 DEK70 </h1>
-      <p style="color:#b5b09c; font-size:14px;">จำห้องอัตโนมัติเมื่อปิดเว็บหรือรีเฟรช ไม่ต้องกรอกเข้าใหม่บ่อยๆ และดูเวลา+วิชาของเพื่อนได้ละเอียด</p>
-
-      <div id="activeRoomBanner" class="hidden" style="background:rgba(255,208,0,0.12); border:1px solid #ffd000; border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span style="font-size:13px; color:#ffe875;">🟢 กำลังอยู่ในห้องถาวร: <strong id="bannerRoomCode">-</strong></span>
-        <button class="primary sm" onclick="returnToActiveRoom()">▶ กลับเข้าห้องทันที</button>
-      </div>
+      <h1>📚 Dek 70 </h1>
+      <p style="color:#b5b09c; font-size:14px;"> ห้องนี้เป็นห้องอ่านหนังสือ สามารถกดเลือกวิชาที่อยากอ่านได้ตามใจชอบ และยังสามารถดูเวลาย้อนหลังได้ตลอดเวลา </p>
 
       <div class="row" style="flex-wrap: wrap; margin-bottom: 12px;">
         <div class="total-today" id="lobbyTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</div>
@@ -122,7 +117,7 @@
         <div class="saved-rooms" id="savedRoomsList"></div>
       </div>
 
-      <input id="myName" placeholder="ชื่อเล่นของคุณ (เช่น แก้ม,แบม)">
+      <input id="myName" placeholder="ชื่อเล่นของคุณ (เช่น แก้ม)">
 
       <label style="font-size:13px; color:#ffd000; font-weight:600;">📖 เลือกวิชาที่จะอ่าน:</label>
       <select id="lobbySubjectSelect" onchange="onLobbySubjectSelectChange()"></select>
@@ -150,7 +145,6 @@
           <button class="sm stats-btn" onclick="changeMyNameInRoom()">✏️ เปลี่ยนชื่อ (<span id="myCurrentNameLabel">-</span>)</button>
         </div>
         <div class="row" style="flex-wrap: wrap;">
-          <button class="sm" onclick="goToLobbyKeepRoom()">🏠 หน้าล็อบบี้</button>
           <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
           <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
           <button class="sm danger" onclick="deleteCurrentRoomAndExit()" title="ลบห้องออกจากรายการถาวร">🗑️ ลบห้อง</button>
@@ -173,8 +167,8 @@
 
           <div class="row" style="justify-content:center;">
             <button onclick="changeMode(25, 'กำลังโฟกัส')">โฟกัส 25 น.</button>
-            <button onclick="changeMode(60, 'โฟกัสยาว')">โฟกัส 1 ชม.</button>
-            <button onclick="changeMode(5, 'พักเบรก')">พัก 5 น.</button>
+            <button onclick="changeMode(60, 'โฟกัสยาว')">โฟกัส  1 ชม.</button>
+            <button onclick="changeMode(10, 'พักเบรก')">พัก 10 น.</button>
           </div>
           <div id="timerDisplay" class="timer">25:00</div>
           <div id="modeLabel" style="margin-bottom:12px; color:#b5b09c;">โหมด: กำลังโฟกัส</div>
@@ -207,7 +201,7 @@
     </div>
   </div>
 
-  <!-- Modal 0: ดูรายละเอียดเวลาและวิชาของเพื่อน -->
+  <!-- Modal 0: ดูรายละเอียดเวลาและวิชาของเพื่อน (แบบเดียวกับที่ดูของตัวเอง) -->
   <div id="friendDetailModal" class="modal-overlay hidden" onclick="if(event.target===this) closeFriendDetailModal()">
     <div class="modal-content" style="max-width:520px;">
       <div class="row" style="justify-content:space-between;">
@@ -331,7 +325,6 @@
     populateSubjectDropdowns();
 
     const PREFIX = "cozystudy-perm-";
-    const ACTIVE_ROOM_KEY = "cozystudy_active_room";
     let peer = null;
     let isHost = false;
     let connections = [];
@@ -343,13 +336,12 @@
     let activeSessionSec = 0;
 
     const savedName = localStorage.getItem("cozystudy_my_name") || "";
-    const savedGoal = localStorage.getItem("cozystudy_my_goal") || STUDY_SUBJECTS[0];
     document.getElementById("myName").value = savedName;
 
     let myInfo = {
       id: localStorage.getItem("cozystudy_my_uid") || ("uid_" + Math.random().toString(36).slice(2, 10)),
       name: savedName || "ผู้ร่วมอ่าน",
-      goal: savedGoal,
+      goal: STUDY_SUBJECTS[0],
       todaySec: 0,
       subjects: {},
       logs: []
@@ -380,6 +372,14 @@
 
     function saveDayData(dateStr, data) {
       localStorage.setItem(`cozystudy_day_${dateStr}`, JSON.stringify(data));
+    }
+
+    function buildLiveSubjectsWithActiveSession(baseSubjects) {
+      const copy = { ...(baseSubjects || {}) };
+      if (activeSessionSec > 0 && activeSessionSubject) {
+        copy[activeSessionSubject] = (copy[activeSessionSubject] || 0) + activeSessionSec;
+      }
+      return copy;
     }
 
     function addStudySecond(subjectName) {
@@ -451,10 +451,6 @@
       const updated = getSavedRooms().filter(c => c !== code);
       localStorage.setItem("cozystudy_saved_rooms", JSON.stringify(updated));
       renderSavedRooms();
-      if (localStorage.getItem(ACTIVE_ROOM_KEY) === code) {
-        localStorage.removeItem(ACTIVE_ROOM_KEY);
-        updateActiveRoomBanner();
-      }
     }
     function deleteCurrentRoomAndExit() {
       if (!currentRoomCode) return;
@@ -480,28 +476,6 @@
       connectToRoom(code, false);
     }
     renderSavedRooms();
-
-    function updateActiveRoomBanner() {
-      const activeCode = localStorage.getItem(ACTIVE_ROOM_KEY);
-      const banner = document.getElementById("activeRoomBanner");
-      if (activeCode && !currentRoomCode) {
-        document.getElementById("bannerRoomCode").textContent = activeCode;
-        banner.classList.remove("hidden");
-      } else {
-        banner.classList.add("hidden");
-      }
-    }
-
-    function returnToActiveRoom() {
-      const activeCode = localStorage.getItem(ACTIVE_ROOM_KEY);
-      if (activeCode) connectToRoom(activeCode, false);
-    }
-
-    function goToLobbyKeepRoom() {
-      document.getElementById("room").classList.add("hidden");
-      document.getElementById("lobby").classList.remove("hidden");
-      updateActiveRoomBanner();
-    }
 
     let viewYear = new Date().getFullYear();
     let viewMonth = new Date().getMonth();
@@ -730,10 +704,7 @@
         localStorage.setItem("cozystudy_my_name", typedName);
       }
       const typedGoal = document.getElementById("myGoal").value.trim();
-      if (typedGoal) {
-        myInfo.goal = typedGoal;
-        localStorage.setItem("cozystudy_my_goal", typedGoal);
-      }
+      if (typedGoal) myInfo.goal = typedGoal;
       const tData = getDayData(getDateStr());
       myInfo.todaySec = tData.total;
       myInfo.subjects = tData.subjects;
@@ -767,7 +738,6 @@
       }
       const val = (newSubj || "").trim() || STUDY_SUBJECTS[0];
       myInfo.goal = val;
-      localStorage.setItem("cozystudy_my_goal", val);
       const roomInput = document.getElementById("activeSubjectInput");
       if (roomInput) roomInput.value = val;
       syncDropdownToSubject(val);
@@ -821,7 +791,6 @@
     function connectToRoom(code, preferHost) {
       manualLeave = false;
       currentRoomCode = code;
-      localStorage.setItem(ACTIVE_ROOM_KEY, code);
       saveRoomToList(code);
       setStatus("กำลังเชื่อมต่อห้องถาวร...");
 
@@ -846,6 +815,10 @@
           conn.on("data", (data) => handleHostReceive(conn, data));
           conn.on("close", () => {
             connections = connections.filter(c => c !== conn);
+            if (conn.peerUid) {
+              roomState.users = roomState.users.filter(u => u.id !== conn.peerUid);
+              broadcastState();
+            }
           });
         });
       });
@@ -877,14 +850,13 @@
         });
         hostConn.on("close", () => {
           if (!manualLeave) {
-            setTimeout(() => { if (!manualLeave && currentRoomCode) connectToRoom(currentRoomCode, false); }, 2000);
+            setStatus("การเชื่อมต่อหลุด กำลังลองเชื่อมต่อใหม่...");
+            setTimeout(() => { if (!manualLeave && currentRoomCode) connectToRoom(currentRoomCode, false); }, 2500);
           }
         });
       });
       peer.on("error", () => {
-        if (!manualLeave) {
-          setTimeout(() => { if (!manualLeave && currentRoomCode) connectToRoom(currentRoomCode, false); }, 2500);
-        }
+        if (!manualLeave) setStatus("ไม่พบห้องนี้ในขณะนี้");
       });
     }
 
@@ -894,6 +866,7 @@
         const idx = roomState.users.findIndex(u => u.id === data.user.id);
         if (idx >= 0) roomState.users[idx] = { ...roomState.users[idx], ...data.user };
         else roomState.users.push(data.user);
+        roomState.messages.push({ sender: "ระบบ", text: `${data.user.name} เข้าร่วมโต๊ะอ่านหนังสือ` });
       } else if (data.type === "rename") {
         const u = roomState.users.find(user => user.id === data.id);
         if (u) u.name = data.newName;
@@ -1019,14 +992,12 @@
       document.getElementById("roomCodeDisplay").textContent = code;
       document.getElementById("activeSubjectInput").value = myInfo.goal;
       syncDropdownToSubject(myInfo.goal);
-      updateActiveRoomBanner();
       renderUI();
     }
 
     function leaveRoom() {
       commitCurrentSessionLog();
       manualLeave = true;
-      localStorage.removeItem(ACTIVE_ROOM_KEY);
       if (isHost) {
         roomState.users = roomState.users.filter(u => u.id !== myInfo.id);
         roomState.messages.push({ sender: "ระบบ", text: `${myInfo.name} ออกจากห้อง` });
@@ -1036,12 +1007,6 @@
       }
       location.reload();
     }
-
-    window.addEventListener("beforeunload", () => {
-      if (!manualLeave && activeSessionSec > 0 && activeSessionSubject) {
-        commitCurrentSessionLog();
-      }
-    });
 
     function getStatusIndicator() {
       if (!roomState.timer.running) return `<span class="status-dot"></span>รอเริ่ม`;
@@ -1139,14 +1104,6 @@
       const code = document.getElementById("roomCodeDisplay").textContent;
       navigator.clipboard.writeText(code);
       alert("คัดลอกรหัสห้องถาวร " + code + " แล้ว!");
-    }
-
-    // เข้าห้องเดิมให้อัตโนมัติเมื่อเปิดเว็บหรือรีเฟรช
-    const autoRoom = localStorage.getItem(ACTIVE_ROOM_KEY);
-    if (autoRoom) {
-      connectToRoom(autoRoom, false);
-    } else {
-      updateActiveRoomBanner();
     }
   </script>
 </body>
