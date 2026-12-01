@@ -39,6 +39,10 @@
     .room-del-btn { background: rgba(224, 79, 79, 0.2); border: none; border-left: 1px solid rgba(255, 208, 0, 0.25); color: #ff8a8a; padding: 6px 8px; font-size: 12px; }
     .room-del-btn:hover { background: #e04f4f; color: #fff; }
 
+    /* Lobby Friend Menu Box */
+    .lobby-friend-box { background: #141412; border: 1px solid #2e2d24; border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+    .lobby-friend-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+
     /* Friend Cards */
     .user-cards { display: flex; flex-direction: column; gap: 8px; }
     .user-card { background: #141412; border: 1px solid #2e2d24; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; gap: 8px; }
@@ -102,16 +106,28 @@
 </head>
 <body>
   <div class="container">
-    <!-- หน้าล็อบบี้ -->
+    <!-- หน้าล็อบบี้ / หน้าเข้าห้อง -->
     <div id="lobby" class="card">
       <h1>📚 Dek 70 </h1>
       <p style="color:#b5b09c; font-size:14px;"> ห้องนี้เป็นห้องอ่านหนังสือ สามารถกดเลือกวิชาที่อยากอ่านได้ตามใจชอบ และยังสามารถดูเวลาย้อนหลังได้ตลอดเวลา </p>
 
-      <div class="row" style="flex-wrap: wrap; margin-bottom: 12px;">
+      <div class="row" style="flex-wrap: wrap; margin-bottom: 14px;">
         <div class="total-today" id="lobbyTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</div>
         <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
         <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
-        <button class="stats-btn" onclick="openFriendsModal()">🤝 เพื่อนของฉัน (<span id="lobbyFriendCount">0</span>)</button>
+        <button class="stats-btn" onclick="openFriendsModal()">🤝 จัดการเพื่อน (<span id="lobbyFriendCount">0</span>)</button>
+      </div>
+
+      <!-- เมนูแสดงเพื่อนบนหน้าเข้าห้องทันที -->
+      <div class="lobby-friend-box">
+        <div class="lobby-friend-head">
+          <div>
+            <strong style="color:#ffd000; font-size:14px;">👥 เมนูเพื่อน (ดูว่าเพื่อนอ่านไปเท่าไหร่แล้ว)</strong>
+            <div style="font-size:12px; color:#b5b09c;">จิ้มที่ชื่อเพื่อนเพื่อดูเวลาแยกวิชา & รอบที่อ่าน</div>
+          </div>
+          <button type="button" class="sm stats-btn" onclick="openFriendsModal()">+ เพิ่มเพื่อน / รหัสฉัน</button>
+        </div>
+        <div id="lobbyFriendMenuList" class="user-cards"></div>
       </div>
 
       <div id="savedRoomsSection" class="hidden">
@@ -156,7 +172,7 @@
       </div>
 
       <div class="grid">
-        <!-- ตัวจับเวลาส่วนตัวของแต่ละคน -->
+        <!-- ตัวจับเวลาแยกหน้าจอ / แยกอิสระของเรา (เริ่มใหม่เมื่อเข้าห้องหรือรีเซ็ต ไม่ดึงเวลาเพื่อน) -->
         <div class="card timer-box">
           <div style="margin-bottom: 8px;">
             <span class="total-today" id="roomTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</span>
@@ -174,11 +190,11 @@
             <button onclick="changeMode(10, 'พักเบรก')">พัก 10 น.</button>
           </div>
           <div id="timerDisplay" class="timer">25:00</div>
-          <div id="modeLabel" style="margin-bottom:12px; color:#b5b09c;">โหมด: กำลังโฟกัส (เวลาของคุณ)</div>
+          <div id="modeLabel" style="margin-bottom:12px; color:#b5b09c;">โหมด: กำลังโฟกัส (ตัวจับเวลาของเรา · เริ่มใหม่แยกอิสระ)</div>
           <div class="row" style="justify-content:center;">
             <button class="primary" onclick="startTimer()">▶ เริ่มจับเวลา</button>
             <button onclick="pauseTimer()">⏸ หยุดชั่วคราว</button>
-            <button onclick="resetTimer()">↺ รีเซ็ต</button>
+            <button onclick="resetTimer()">↺ เริ่มใหม่</button>
           </div>
         </div>
 
@@ -360,13 +376,22 @@
     let activeSessionSubject = null;
     let activeSessionSec = 0;
 
-    // ตัวจับเวลาแยกอิสระของแต่ละคน (ใครจับเวลาคนนั้น)
+    // ตัวจับเวลาแยกหน้าจอ / แยกอิสระของเรา (ไม่บันทึกค้างข้ามหน้าหรือดึงเวลาเพื่อนมาจับต่อ)
     let myTimer = {
       duration: 25 * 60,
       left: 25 * 60,
       running: false,
       mode: "กำลังโฟกัส"
     };
+
+    function resetMyScreenTimerFresh(mins = 25, mode = "กำลังโฟกัส") {
+      myTimer = {
+        duration: mins * 60,
+        left: mins * 60,
+        running: false,
+        mode
+      };
+    }
 
     const savedName = localStorage.getItem("cozystudy_my_name") || "";
     document.getElementById("myName").value = savedName;
@@ -394,6 +419,7 @@
     function saveMyFriends(list) {
       localStorage.setItem("cozystudy_friends", JSON.stringify(list));
       updateFriendCountBadges();
+      renderLobbyFriendMenu();
     }
     function isFriendId(uid) {
       return getMyFriends().some(f => f.id === uid);
@@ -459,6 +485,30 @@
       });
       if (changed) saveMyFriends(friends);
     }
+    function renderLobbyFriendMenu() {
+      const box = document.getElementById("lobbyFriendMenuList");
+      if (!box) return;
+      const friends = getMyFriends();
+      if (friends.length === 0) {
+        box.innerHTML = `<div style="color:#8a8572; font-size:13px; padding:8px 4px;">ยังไม่มีเพื่อนในรายการ กด "+ เพิ่มเพื่อน / รหัสฉัน" หรือเข้าห้องเพื่อกด "+ เพิ่มเพื่อน" ข้างการ์ดเพื่อนได้เลยครับ</div>`;
+        return;
+      }
+      box.innerHTML = friends.map(f => {
+        const liveInRoom = roomState.users.find(u => u.id === f.id);
+        const data = liveInRoom || f;
+        const minsVal = data.timerStatus && typeof data.timerStatus.left === "number"
+          ? Math.ceil(data.timerStatus.left / 60)
+          : (data.timerMins || 25);
+        return `
+          <div class="user-card" onclick="openFriendDetailById('${data.id}')">
+            <div>
+              <div><strong>${data.name}</strong> <span class="friend-badge">เพื่อน</span></div>
+              <div class="user-meta">📖 ${data.goal || STUDY_SUBJECTS[0]} · จับเวลา ${minsVal} น.</div>
+            </div>
+            <span class="time-badge">⏱️ อ่านไปแล้ว ${formatStudyTime(data.todaySec || 0)}</span>
+          </div>`;
+      }).join("");
+    }
     function openFriendsModal() {
       renderFriendsModalList();
       document.getElementById("friendsListModal").classList.remove("hidden");
@@ -477,7 +527,6 @@
       if (!code) return;
       if (code === myInfo.id) return alert("นั่นคือรหัสของตัวเองครับ");
 
-      // ถ้าอยู่ในห้องปัจจุบันและมีเพื่อนคนนี้ในห้อง ให้ดึงข้อมูลสดมาเลย
       const inRoom = roomState.users.find(u => u.id === code);
       if (inRoom) {
         addFriendFromUserObj(inRoom);
@@ -526,6 +575,7 @@
       }).join("");
     }
     updateFriendCountBadges();
+    renderLobbyFriendMenu();
 
     function getDateStr(dateObj = new Date()) {
       return `${dateObj.getFullYear()}-${dateObj.getMonth() + 1}-${dateObj.getDate()}`;
@@ -947,6 +997,7 @@
 
     document.getElementById("btnCreate").onclick = () => {
       syncProfileFromInputs();
+      resetMyScreenTimerFresh(25, "กำลังโฟกัส");
       connectToRoom(genCode(), true);
     };
 
@@ -956,6 +1007,7 @@
       if (!custom) return;
       const code = custom.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       if (code.length < 3) return alert("รหัสห้องสั้นเกินไปครับ");
+      resetMyScreenTimerFresh(25, "กำลังโฟกัส");
       connectToRoom(code, true);
     };
 
@@ -963,6 +1015,7 @@
       syncProfileFromInputs();
       const code = document.getElementById("joinCode").value.trim().toUpperCase();
       if (!code) return setStatus("กรุณากรอกรหัสห้อง");
+      resetMyScreenTimerFresh(25, "กำลังโฟกัส");
       connectToRoom(code, false);
     };
 
@@ -1084,7 +1137,7 @@
       }
     }
 
-    // ตัวจับเวลาส่วนตัวของแต่ละคน (นับแยกอิสระ ไม่กระทบคนอื่น)
+    // ตัวจับเวลาแยกอิสระของแต่ละคน (ใครจับเวลาคนนั้น)
     setInterval(() => {
       if (!myTimer.running) return;
 
@@ -1202,10 +1255,11 @@
 
     function renderUI() {
       syncRoomUsersToFriendsCache();
+      renderLobbyFriendMenu();
       const m = String(Math.floor(myTimer.left / 60)).padStart(2, "0");
       const s = String(myTimer.left % 60).padStart(2, "0");
       document.getElementById("timerDisplay").textContent = `${m}:${s}`;
-      document.getElementById("modeLabel").textContent = `โหมด: ${myTimer.mode} (ตัวจับเวลาของคุณ)`;
+      document.getElementById("modeLabel").textContent = `โหมด: ${myTimer.mode} (ตัวจับเวลาของเรา · เริ่มใหม่แยกอิสระ)`;
       document.getElementById("roomTodayTime").textContent = `⏱️ เวลารวมวันนี้: ${formatStudyTime(myInfo.todaySec)}`;
       document.getElementById("lobbyTodayTime").textContent = `⏱️ เวลารวมวันนี้: ${formatStudyTime(myInfo.todaySec)}`;
       document.getElementById("myCurrentNameLabel").textContent = myInfo.name;
@@ -1283,7 +1337,7 @@
               <span>วันนี้อ่าน<strong>${l.subject}</strong> <strong>${formatStudyTime(l.seconds)}</strong></span>
               <span style="color:#9c9783; font-size:12px;">${l.time || ""}</span>
             </div>`).join("")
-        : `<div style="margin-top:12px; color:#8a8572; font-size:12px;">💡 เมื่อกดหยุดชั่วคราว/รีเซ็ต/เปลี่ยนวิชา รอบที่อ่านเสร็จจะขึ้นในรายการนี้ทันที</div>`;
+        : `<div style="margin-top:12px; color:#8a8572; font-size:12px;">💡 เมื่อกดหยุดชั่วคราว/เริ่มใหม่/เปลี่ยนวิชา รอบที่อ่านเสร็จจะขึ้นในรายการนี้ทันที</div>`;
 
       const isMe = u.id === myInfo.id;
       const friendBtnHtml = (!isMe && !isFriendId(u.id))
