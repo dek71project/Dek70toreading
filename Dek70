@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CozyStudy - ห้องอ่านหนังสือออนไลน์</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+    body { background: #121210; color: #f5f2e6; margin: 0; padding: 20px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 900px; }
+    .card { background: #1c1c18; border: 1px solid #2e2d24; padding: 22px; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); margin-bottom: 16px; }
+    h1, h3, h4 { margin-top: 0; color: #ffd000; }
+    input, select { width: 100%; padding: 11px 12px; margin: 6px 0 12px; border: 1px solid #3a382c; border-radius: 10px; font-size: 14px; background: #141412; color: #fffbe6; }
+    input:focus, select:focus { outline: none; border-color: #ffd000; }
+    button { padding: 10px 16px; border: 1px solid #3a382c; border-radius: 10px; cursor: pointer; background: #26251e; color: #f5f2e6; font-weight: 600; font-size: 14px; transition: 0.15s; }
+    button:hover { background: #333126; border-color: #ffd000; }
+    button.primary { background: #ffd000; color: #141412; border-color: #ffd000; }
+    button.primary:hover { background: #ffdc38; }
+    button.danger { background: #e04f4f; color: #fff; border-color: #e04f4f; }
+    button.stats-btn { background: #25241b; color: #ffd000; border: 1px solid #575232; }
+    button.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .hidden { display: none !important; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .timer-box { grid-column: span 2; text-align: center; }
+    .timer { font-size: 4.5rem; font-weight: 600; color: #ffd000; margin: 8px 0; text-shadow: 0 0 24px rgba(255, 208, 0, 0.18); }
+    .total-today { display: inline-block; background: rgba(255, 208, 0, 0.12); border: 1px solid rgba(255, 208, 0, 0.35); color: #ffd838; padding: 6px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; }
+    .chat-box { height: 210px; overflow-y: auto; background: #141412; border: 1px solid #2e2d24; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 14px; }
+    .chat-msg { margin-bottom: 6px; }
+    .chat-msg strong { color: #ffd000; }
+
+    /* Saved Permanent Rooms + Delete Button */
+    .saved-rooms { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .room-chip-wrap { background: rgba(255, 208, 0, 0.1); border: 1px solid rgba(255, 208, 0, 0.35); color: #ffd838; border-radius: 10px; font-size: 13px; display: inline-flex; align-items: center; overflow: hidden; }
+    .room-chip-btn { background: transparent; border: none; color: #ffd838; padding: 6px 10px 6px 12px; font-size: 13px; }
+    .room-chip-btn:hover { background: rgba(255, 208, 0, 0.18); }
+    .room-del-btn { background: rgba(224, 79, 79, 0.2); border: none; border-left: 1px solid rgba(255, 208, 0, 0.25); color: #ff8a8a; padding: 6px 8px; font-size: 12px; }
+    .room-del-btn:hover { background: #e04f4f; color: #fff; }
+
+    /* Friend Cards */
+    .user-cards { display: flex; flex-direction: column; gap: 8px; }
+    .user-card { background: #141412; border: 1px solid #2e2d24; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; }
+    .user-card:hover { background: #222119; border-color: #ffd000; }
+    .user-meta { font-size: 12px; color: #b5b09c; margin-top: 2px; }
+    .badge { background: rgba(255, 208, 0, 0.15); color: #ffd000; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+    .time-badge { background: #ffd000; color: #141412; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: #777568; }
+    .status-dot.active { background: #ffd000; box-shadow: 0 0 6px #ffd000; }
+    .status-dot.break { background: #f59e0b; }
+
+    /* Subject Selector Bar */
+    .subject-bar { max-width: 540px; margin: 10px auto; display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+    .subject-bar select { margin: 0; min-width: 210px; font-weight: 600; color: #ffd000; background: #141412; border-color: #ffd000; }
+    .subject-bar input { margin: 0; max-width: 150px; font-size: 13px; }
+
+    /* Modal & Stats Styles */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; padding: 16px; z-index: 999; }
+    .modal-content { background: #1c1c18; border: 1px solid #3c3a2b; color: #f5f2e6; width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; border-radius: 18px; padding: 24px; box-shadow: 0 12px 36px rgba(0,0,0,0.65); }
+    .summary-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+    .stat-box { background: #141412; border: 1px solid #2e2d24; padding: 12px; border-radius: 12px; text-align: center; }
+    .stat-box .val { font-size: 18px; font-weight: 600; color: #ffd000; margin-top: 4px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+    .cal-head { text-align: center; font-size: 12px; font-weight: 600; color: #a8a390; padding-bottom: 4px; }
+    .cal-day { border: 1px solid #2e2d24; border-radius: 8px; padding: 6px 4px; min-height: 60px; text-align: center; font-size: 12px; background: #141412; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: 0.15s; }
+    .cal-day:hover { transform: translateY(-2px); border-color: #ffd000; }
+    .cal-day.empty { background: transparent; border: none; cursor: default; transform: none; }
+    .cal-day.lv1 { background: #2c2915; border-color: #595224; color: #ffe875; }
+    .cal-day.lv2 { background: #474014; border-color: #9e8c1e; color: #fff29c; }
+    .cal-day.lv3 { background: #ffd000; border-color: #ffd000; color: #141412; font-weight: 600; }
+    .cal-day.today { outline: 2px solid #ffd000; }
+    .cal-day.selected { box-shadow: 0 0 0 3px #ffffff; }
+    .day-num { font-weight: 600; font-size: 13px; }
+    .day-time { font-size: 10px; line-height: 1.2; }
+
+    /* Day Detail Panel & Session Logs */
+    .day-detail-box { margin-top: 16px; background: #141412; border: 1px solid #2e2d24; border-radius: 12px; padding: 14px; }
+    .subj-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #1c1c18; border-radius: 8px; margin-top: 6px; font-size: 14px; }
+    .bar-bg { height: 6px; background: #2e2d24; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: #ffd000; }
+    .log-item { background: #1c1c18; border-left: 3px solid #ffd000; border-radius: 6px; padding: 7px 10px; margin-top: 6px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+
+    /* Timetable Slots */
+    .slot-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .slot-row { display: grid; grid-template-columns: 95px 1fr auto; gap: 8px; align-items: center; background: #141412; border: 1px solid #2e2d24; border-radius: 10px; padding: 8px 12px; }
+    .slot-row.filled { background: #242214; border-color: #6b6123; }
+    .slot-time { font-weight: 600; font-size: 13px; color: #b5b09c; }
+    .slot-subject { font-size: 14px; font-weight: 600; color: #ffd000; }
+    .slot-progressed { display: inline-block; margin-left: 8px; background: rgba(255, 208, 0, 0.16); color: #ffe573; border: 1px solid rgba(255, 208, 0, 0.35); padding: 2px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .slot-empty-text { font-size: 13px; color: #6e6b5c; }
+
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+      .timer-box { grid-column: span 1; }
+      .summary-cards { grid-template-columns: 1fr; }
+      .slot-row { grid-template-columns: 80px 1fr; }
+      .slot-actions { grid-column: span 2; display: flex; justify-content: flex-end; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- หน้าล็อบบี้ -->
+    <div id="lobby" class="card">
+      <h1>📚 DEK70 </h1>
+      <p style="color:#b5b09c; font-size:14px;">จำห้องอัตโนมัติเมื่อปิดเว็บหรือรีเฟรช ไม่ต้องกรอกเข้าใหม่บ่อยๆ และดูเวลา+วิชาของเพื่อนได้ละเอียด</p>
+
+      <div id="activeRoomBanner" class="hidden" style="background:rgba(255,208,0,0.12); border:1px solid #ffd000; border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span style="font-size:13px; color:#ffe875;">🟢 กำลังอยู่ในห้องถาวร: <strong id="bannerRoomCode">-</strong></span>
+        <button class="primary sm" onclick="returnToActiveRoom()">▶ กลับเข้าห้องทันที</button>
+      </div>
+
+      <div class="row" style="flex-wrap: wrap; margin-bottom: 12px;">
+        <div class="total-today" id="lobbyTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</div>
+        <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
+        <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
+      </div>
+
+      <div id="savedRoomsSection" class="hidden">
+        <div style="font-size:13px; font-weight:600; color:#ffd000; margin-bottom:6px;">📌 ห้องถาวรของฉัน (กดเพื่อเข้าทันที หรือกด ✕ เพื่อลบห้อง):</div>
+        <div class="saved-rooms" id="savedRoomsList"></div>
+      </div>
+
+      <input id="myName" placeholder="ชื่อเล่นของคุณ (เช่น แก้ม,แบม)">
+
+      <label style="font-size:13px; color:#ffd000; font-weight:600;">📖 เลือกวิชาที่จะอ่าน:</label>
+      <select id="lobbySubjectSelect" onchange="onLobbySubjectSelectChange()"></select>
+      <input id="myGoal" placeholder="หรือพิมพ์ชื่อวิชาเอง (เช่น ชีวะ บทระบบประสาท)">
+
+      <div class="row" style="flex-wrap: wrap;">
+        <button id="btnCreate" class="primary" style="flex:1; padding:13px;">✨ สร้างห้องถาวรใหม่</button>
+        <button id="btnCreateCustom" class="stats-btn" style="padding:13px;">🏷️ ตั้งรหัสห้องเอง</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #2e2d24; margin:20px 0;">
+      <div class="row">
+        <input id="joinCode" placeholder="กรอกรหัสห้อง (เช่น STUDY01 หรือรหัส 6 หลัก)" style="margin:0; text-transform:uppercase;">
+        <button id="btnJoin" class="primary" style="white-space:nowrap; padding:12px 20px;">เข้าห้อง</button>
+      </div>
+      <p id="statusMsg" style="color:#ff7575; font-size:14px; margin-bottom:0;"></p>
+    </div>
+
+    <!-- หน้าห้องอ่านหนังสือ -->
+    <div id="room" class="hidden">
+      <div class="card row" style="justify-content: space-between; flex-wrap: wrap;">
+        <div class="row" style="flex-wrap: wrap;">
+          <span>ห้องถาวร: <strong id="roomCodeDisplay" style="font-size:18px; letter-spacing:1px; color:#ffd000;">------</strong></span>
+          <button class="sm" onclick="copyCode()">คัดลอกรหัส</button>
+          <button class="sm stats-btn" onclick="changeMyNameInRoom()">✏️ เปลี่ยนชื่อ (<span id="myCurrentNameLabel">-</span>)</button>
+        </div>
+        <div class="row" style="flex-wrap: wrap;">
+          <button class="sm" onclick="goToLobbyKeepRoom()">🏠 หน้าล็อบบี้</button>
+          <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
+          <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
+          <button class="sm danger" onclick="deleteCurrentRoomAndExit()" title="ลบห้องออกจากรายการถาวร">🗑️ ลบห้อง</button>
+          <button class="danger" onclick="leaveRoom()">ออกจากห้อง</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- ตัวจับเวลา -->
+        <div class="card timer-box">
+          <div style="margin-bottom: 8px;">
+            <span class="total-today" id="roomTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</span>
+          </div>
+
+          <div class="subject-bar">
+            <span style="font-size:13px; white-space:nowrap; color:#ffd000;">📖 วิชาที่อ่าน:</span>
+            <select id="roomSubjectSelect" onchange="onRoomSubjectSelectChange()"></select>
+            <input id="activeSubjectInput" placeholder="หรือพิมพ์เอง..." onchange="updateMySubject(this.value)">
+          </div>
+
+          <div class="row" style="justify-content:center;">
+            <button onclick="changeMode(25, 'กำลังโฟกัส')">โฟกัส 25 น.</button>
+            <button onclick="changeMode(60, 'โฟกัสยาว')">โฟกัส 1 ชม.</button>
+            <button onclick="changeMode(5, 'พักเบรก')">พัก 5 น.</button>
+          </div>
+          <div id="timerDisplay" class="timer">25:00</div>
+          <div id="modeLabel" style="margin-bottom:12px; color:#b5b09c;">โหมด: กำลังโฟกัส</div>
+          <div class="row" style="justify-content:center;">
+            <button class="primary" onclick="startTimer()">▶ เริ่มจับเวลา</button>
+            <button onclick="pauseTimer()">⏸ หยุดชั่วคราว</button>
+            <button onclick="resetTimer()">↺ รีเซ็ต</button>
+          </div>
+        </div>
+
+        <!-- เพื่อนร่วมโต๊ะ -->
+        <div class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+            <h3 style="margin:0;">👥 เพื่อนร่วมโต๊ะ</h3>
+            <span style="font-size:12px; color:#b5b09c;">จิ้มที่ชื่อเพื่อดูเวลาแยกวิชา & รอบ</span>
+          </div>
+          <div class="user-cards" id="userList"></div>
+        </div>
+
+        <!-- แชท -->
+        <div class="card">
+          <h3>💬 แชทให้กำลังใจ</h3>
+          <div id="chatBox" class="chat-box"></div>
+          <form class="row" onsubmit="sendChat(event)">
+            <input id="chatInput" placeholder="พิมพ์ข้อความ..." style="margin:0;">
+            <button class="primary" type="submit">ส่ง</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 0: ดูรายละเอียดเวลาและวิชาของเพื่อน -->
+  <div id="friendDetailModal" class="modal-overlay hidden" onclick="if(event.target===this) closeFriendDetailModal()">
+    <div class="modal-content" style="max-width:520px;">
+      <div class="row" style="justify-content:space-between;">
+        <h3 id="friendDetailTitle" style="margin:0;">👤 รายละเอียดเพื่อน</h3>
+        <button class="sm" onclick="closeFriendDetailModal()">✕ ปิด</button>
+      </div>
+      <div id="friendDetailBody" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal 1: สรุปสถิติรายเดือนและรายวัน + บันทึกเป็นรอบๆ -->
+  <div id="statsModal" class="modal-overlay hidden" onclick="if(event.target===this) closeStatsModal()">
+    <div class="modal-content">
+      <div class="row" style="justify-content: space-between;">
+        <h3 style="margin:0;">📊 สรุปเวลาอ่านหนังสือรายเดือน</h3>
+        <button class="sm" onclick="closeStatsModal()">✕ ปิด</button>
+      </div>
+
+      <div class="row" style="justify-content: center; margin-top: 14px;">
+        <button onclick="changeStatsMonth(-1)">◀ เดือนก่อน</button>
+        <strong id="statsMonthTitle" style="min-width: 160px; text-align: center; font-size: 16px; color:#ffd000;"></strong>
+        <button onclick="changeStatsMonth(1)">เดือนถัดไป ▶</button>
+      </div>
+
+      <div class="summary-cards">
+        <div class="stat-box">
+          <div style="font-size:12px; color:#b5b09c;">เวลารวมทั้งเดือน</div>
+          <div class="val" id="monthTotalVal">0 นาที</div>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:12px; color:#b5b09c;">จำนวนวันที่อ่าน</div>
+          <div class="val" id="monthDaysVal">0 วัน</div>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:12px; color:#b5b09c;">เฉลี่ยต่อวันที่อ่าน</div>
+          <div class="val" id="monthAvgVal">0 นาที</div>
+        </div>
+      </div>
+
+      <p style="font-size:12px; color:#b5b09c; margin:0 0 6px;">💡 จิ้มเลือกวันที่ในปฏิทินเพื่อดูสรุปวิชาและบันทึกแต่ละรอบของวันนั้น</p>
+      <div class="cal-grid" id="calendarGrid"></div>
+      <div class="day-detail-box" id="dayDetailBox"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: ตารางเวลา -->
+  <div id="scheduleModal" class="modal-overlay hidden" onclick="if(event.target===this) closeScheduleModal()">
+    <div class="modal-content">
+      <div class="row" style="justify-content: space-between;">
+        <h3 style="margin:0;">📅 ตารางเวลาอ่านหนังสือ</h3>
+        <button class="sm" onclick="closeScheduleModal()">✕ ปิด</button>
+      </div>
+
+      <div class="row" style="margin-top: 12px; flex-wrap: wrap;">
+        <select id="scheduleDaySelect" onchange="renderScheduleSlots()" style="margin:0; max-width: 180px;">
+          <option value="1">วันจันทร์</option>
+          <option value="2">วันอังคาร</option>
+          <option value="3">วันพุธ</option>
+          <option value="4">วันพฤหัสบดี</option>
+          <option value="5">วันศุกร์</option>
+          <option value="6">วันเสาร์</option>
+          <option value="0">วันอาทิตย์</option>
+        </select>
+        <button onclick="copyScheduleToAllDays()" style="font-size:12px; padding:9px 12px;">คัดลอกตารางนี้ไปใช้ทุกวัน</button>
+      </div>
+
+      <div class="slot-list" id="scheduleSlots"></div>
+    </div>
+  </div>
+
+  <script>
+    const STUDY_SUBJECTS = [
+      "คณิตศาสตร์",
+      "เคมี",
+      "ฟิสิกส์",
+      "ชีววิทยา",
+      "ภาษาไทย",
+      "สังคม",
+      "อังกฤษ",
+      "TPAT1",
+      "ความถนัดแพทย์"
+    ];
+
+    function populateSubjectDropdowns() {
+      const optionsHtml =
+        `<option value="">-- เลือกวิชาที่อ่าน --</option>` +
+        STUDY_SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join("");
+
+      const lobbySel = document.getElementById("lobbySubjectSelect");
+      const roomSel = document.getElementById("roomSubjectSelect");
+      if (lobbySel) lobbySel.innerHTML = optionsHtml;
+      if (roomSel) roomSel.innerHTML = optionsHtml;
+    }
+
+    function syncDropdownToSubject(subj) {
+      const lobbySel = document.getElementById("lobbySubjectSelect");
+      const roomSel = document.getElementById("roomSubjectSelect");
+      const matched = STUDY_SUBJECTS.includes(subj) ? subj : "";
+      if (lobbySel) lobbySel.value = matched;
+      if (roomSel) roomSel.value = matched;
+    }
+
+    function onLobbySubjectSelectChange() {
+      const chosen = document.getElementById("lobbySubjectSelect").value;
+      if (chosen) {
+        document.getElementById("myGoal").value = chosen;
+        syncDropdownToSubject(chosen);
+      }
+    }
+
+    function onRoomSubjectSelectChange() {
+      const chosen = document.getElementById("roomSubjectSelect").value;
+      if (chosen) {
+        document.getElementById("activeSubjectInput").value = chosen;
+        document.getElementById("myGoal").value = chosen;
+        syncDropdownToSubject(chosen);
+        updateMySubject(chosen);
+      }
+    }
+
+    populateSubjectDropdowns();
+
+    const PREFIX = "cozystudy-perm-";
+    const ACTIVE_ROOM_KEY = "cozystudy_active_room";
+    let peer = null;
+    let isHost = false;
+    let connections = [];
+    let hostConn = null;
+    let currentRoomCode = null;
+    let manualLeave = false;
+
+    let activeSessionSubject = null;
+    let activeSessionSec = 0;
+
+    const savedName = localStorage.getItem("cozystudy_my_name") || "";
+    const savedGoal = localStorage.getItem("cozystudy_my_goal") || STUDY_SUBJECTS[0];
+    document.getElementById("myName").value = savedName;
+
+    let myInfo = {
+      id: localStorage.getItem("cozystudy_my_uid") || ("uid_" + Math.random().toString(36).slice(2, 10)),
+      name: savedName || "ผู้ร่วมอ่าน",
+      goal: savedGoal,
+      todaySec: 0,
+      subjects: {},
+      logs: []
+    };
+    localStorage.setItem("cozystudy_my_uid", myInfo.id);
+    document.getElementById("myGoal").value = myInfo.goal;
+    syncDropdownToSubject(myInfo.goal);
+
+    function getDateStr(dateObj = new Date()) {
+      return `${dateObj.getFullYear()}-${dateObj.getMonth() + 1}-${dateObj.getDate()}`;
+    }
+
+    function getDayData(dateStr) {
+      const raw = localStorage.getItem(`cozystudy_day_${dateStr}`);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          return {
+            total: parsed.total || 0,
+            subjects: parsed.subjects || {},
+            logs: parsed.logs || []
+          };
+        } catch (e) {}
+      }
+      const legacy = parseInt(localStorage.getItem(`cozystudy_total_${dateStr}`) || "0", 10);
+      return { total: legacy, subjects: legacy > 0 ? { "อ่านทั่วไป": legacy } : {}, logs: [] };
+    }
+
+    function saveDayData(dateStr, data) {
+      localStorage.setItem(`cozystudy_day_${dateStr}`, JSON.stringify(data));
+    }
+
+    function addStudySecond(subjectName) {
+      const dateStr = getDateStr();
+      const subj = (subjectName || "").trim() || STUDY_SUBJECTS[0];
+      const data = getDayData(dateStr);
+      data.total = (data.total || 0) + 1;
+      data.subjects[subj] = (data.subjects[subj] || 0) + 1;
+      saveDayData(dateStr, data);
+      myInfo.subjects = data.subjects;
+      return data.total;
+    }
+
+    function commitCurrentSessionLog() {
+      if (activeSessionSec > 0 && activeSessionSubject) {
+        const dateStr = getDateStr();
+        const data = getDayData(dateStr);
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        data.logs.unshift({
+          subject: activeSessionSubject,
+          seconds: activeSessionSec,
+          time: timeStr
+        });
+        saveDayData(dateStr, data);
+        myInfo.logs = data.logs;
+      }
+      activeSessionSec = 0;
+      activeSessionSubject = null;
+      pushUserUpdateToRoom();
+    }
+
+    const todayInit = getDayData(getDateStr());
+    myInfo.todaySec = todayInit.total;
+    myInfo.subjects = todayInit.subjects;
+    myInfo.logs = todayInit.logs;
+    document.getElementById("lobbyTodayTime").textContent = `⏱️ เวลารวมวันนี้: ${formatStudyTime(myInfo.todaySec)}`;
+
+    function formatStudyTime(totalSec) {
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (h > 0) return `${h} ชม. ${m} นาที`;
+      if (m > 0) return `${m} นาที ${s} วิ`;
+      return `${s} วินาที`;
+    }
+
+    function formatShortTime(totalSec) {
+      if (totalSec <= 0) return "-";
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      if (h > 0) return `${h}ชม.${m}น.`;
+      if (m > 0) return `${m}น.`;
+      return `${totalSec}วิ`;
+    }
+
+    function getSavedRooms() {
+      try { return JSON.parse(localStorage.getItem("cozystudy_saved_rooms") || "[]"); }
+      catch (e) { return []; }
+    }
+    function saveRoomToList(code) {
+      const list = getSavedRooms().filter(c => c !== code);
+      list.unshift(code);
+      localStorage.setItem("cozystudy_saved_rooms", JSON.stringify(list.slice(0, 12)));
+      renderSavedRooms();
+    }
+    function removeRoomFromList(code) {
+      if (!confirm(`ต้องการลบห้องถาวร "${code}" ออกจากรายการใช่ไหม?`)) return;
+      const updated = getSavedRooms().filter(c => c !== code);
+      localStorage.setItem("cozystudy_saved_rooms", JSON.stringify(updated));
+      renderSavedRooms();
+      if (localStorage.getItem(ACTIVE_ROOM_KEY) === code) {
+        localStorage.removeItem(ACTIVE_ROOM_KEY);
+        updateActiveRoomBanner();
+      }
+    }
+    function deleteCurrentRoomAndExit() {
+      if (!currentRoomCode) return;
+      if (!confirm(`ต้องการลบห้องถาวร "${currentRoomCode}" ออกจากรายการและออกจากห้องใช่ไหม?`)) return;
+      const updated = getSavedRooms().filter(c => c !== currentRoomCode);
+      localStorage.setItem("cozystudy_saved_rooms", JSON.stringify(updated));
+      leaveRoom();
+    }
+    function renderSavedRooms() {
+      const list = getSavedRooms();
+      const sec = document.getElementById("savedRoomsSection");
+      const box = document.getElementById("savedRoomsList");
+      if (list.length === 0) { sec.classList.add("hidden"); return; }
+      sec.classList.remove("hidden");
+      box.innerHTML = list.map(code => `
+        <div class="room-chip-wrap">
+          <button type="button" class="room-chip-btn" onclick="quickJoinSaved('${code}')">🏠 ${code}</button>
+          <button type="button" class="room-del-btn" onclick="removeRoomFromList('${code}')" title="ลบห้องนี้">✕</button>
+        </div>`).join("");
+    }
+    function quickJoinSaved(code) {
+      document.getElementById("joinCode").value = code;
+      connectToRoom(code, false);
+    }
+    renderSavedRooms();
+
+    function updateActiveRoomBanner() {
+      const activeCode = localStorage.getItem(ACTIVE_ROOM_KEY);
+      const banner = document.getElementById("activeRoomBanner");
+      if (activeCode && !currentRoomCode) {
+        document.getElementById("bannerRoomCode").textContent = activeCode;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    function returnToActiveRoom() {
+      const activeCode = localStorage.getItem(ACTIVE_ROOM_KEY);
+      if (activeCode) connectToRoom(activeCode, false);
+    }
+
+    function goToLobbyKeepRoom() {
+      document.getElementById("room").classList.add("hidden");
+      document.getElementById("lobby").classList.remove("hidden");
+      updateActiveRoomBanner();
+    }
+
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
+    let selectedDay = new Date().getDate();
+    const THAI_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+    const DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+
+    function openStatsModal() {
+      commitCurrentSessionLog();
+      const now = new Date();
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      selectedDay = now.getDate();
+      renderMonthlyStats();
+      document.getElementById("statsModal").classList.remove("hidden");
+    }
+    function closeStatsModal() { document.getElementById("statsModal").classList.add("hidden"); }
+    function changeStatsMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      selectedDay = 1;
+      renderMonthlyStats();
+    }
+    function selectCalendarDay(day) { selectedDay = day; renderMonthlyStats(); }
+
+    function renderMonthlyStats() {
+      document.getElementById("statsMonthTitle").textContent = `${THAI_MONTHS[viewMonth]} ${viewYear + 543}`;
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const firstDayWeek = new Date(viewYear, viewMonth, 1).getDay();
+      const today = new Date();
+
+      let totalMonthSec = 0;
+      let activeDays = 0;
+      const calGrid = document.getElementById("calendarGrid");
+      calGrid.innerHTML = DAY_NAMES.map(d => `<div class="cal-head">${d}</div>`).join("");
+
+      for (let i = 0; i < firstDayWeek; i++) calGrid.innerHTML += `<div class="cal-day empty"></div>`;
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dayData = getDayData(`${viewYear}-${viewMonth + 1}-${day}`);
+        const sec = dayData.total || 0;
+        if (sec > 0) { totalMonthSec += sec; activeDays++; }
+
+        let lvClass = "";
+        if (sec >= 7200) lvClass = "lv3";
+        else if (sec >= 1800) lvClass = "lv2";
+        else if (sec > 0) lvClass = "lv1";
+
+        const isToday = (viewYear === today.getFullYear() && viewMonth === today.getMonth() && day === today.getDate());
+        const isSelected = (day === selectedDay);
+
+        calGrid.innerHTML += `
+          <div onclick="selectCalendarDay(${day})" class="cal-day ${lvClass} ${isToday ? "today" : ""} ${isSelected ? "selected" : ""}">
+            <div class="day-num">${day}</div>
+            <div class="day-time">${formatShortTime(sec)}</div>
+          </div>`;
+      }
+
+      document.getElementById("monthTotalVal").textContent = formatStudyTime(totalMonthSec);
+      document.getElementById("monthDaysVal").textContent = `${activeDays} วัน`;
+      document.getElementById("monthAvgVal").textContent = activeDays > 0 ? formatStudyTime(Math.round(totalMonthSec / activeDays)) : "0 นาที";
+
+      const selData = getDayData(`${viewYear}-${viewMonth + 1}-${selectedDay}`);
+      const detailBox = document.getElementById("dayDetailBox");
+      const entries = Object.entries(selData.subjects || {}).sort((a, b) => b[1] - a[1]);
+      const logs = selData.logs || [];
+
+      if (selData.total <= 0 && logs.length === 0) {
+        detailBox.innerHTML = `
+          <div style="font-weight:600; color:#ffd000;">📅 วันที่ ${selectedDay} ${THAI_MONTHS[viewMonth]} ${viewYear + 543}</div>
+          <div style="color:#8a8572; font-size:14px; margin-top:6px;">ยังไม่มีบันทึกการอ่านในวันนี้</div>`;
+        return;
+      }
+
+      const subjHtml = entries.map(([subj, sec]) => {
+        const pct = selData.total > 0 ? Math.round((sec / selData.total) * 100) : 0;
+        return `
+          <div class="subj-row">
+            <div style="flex:1;">
+              <div style="display:flex; justify-content:space-between;">
+                <strong>📖 รวมวิชา${subj}</strong>
+                <span>${formatStudyTime(sec)} (${pct}%)</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          </div>`;
+      }).join("");
+
+      const logsHtml = logs.length > 0
+        ? `<div style="margin-top:12px; font-size:13px; font-weight:600; color:#ffd000;">📝 บันทึกแต่ละรอบของวันนี้:</div>` +
+          logs.map(l => `
+            <div class="log-item">
+              <span>วันนี้ (${selectedDay}/${viewMonth + 1}) อ่าน<strong>${l.subject}</strong> <strong>${formatStudyTime(l.seconds)}</strong></span>
+              <span style="color:#9c9783; font-size:12px;">${l.time || ""}</span>
+            </div>`).join("")
+        : "";
+
+      detailBox.innerHTML = `
+        <div class="row" style="justify-content:space-between;">
+          <strong style="color:#ffd000;">📅 วันที่ ${selectedDay} ${THAI_MONTHS[viewMonth]} ${viewYear + 543}</strong>
+          <span class="badge">รวมทั้งหมด ${formatStudyTime(selData.total)}</span>
+        </div>
+        ${subjHtml}
+        ${logsHtml}`;
+    }
+
+    const TIME_SLOTS = [
+      "06:00 - 07:00", "07:00 - 08:00", "08:00 - 09:00", "09:00 - 10:00",
+      "10:00 - 11:00", "11:00 - 12:00", "12:00 - 13:00", "13:00 - 14:00",
+      "14:00 - 15:00", "15:00 - 16:00", "16:00 - 17:00", "17:00 - 18:00",
+      "18:00 - 19:00", "19:00 - 20:00", "20:00 - 21:00", "21:00 - 22:00",
+      "22:00 - 23:00"
+    ];
+
+    function getScheduleData() {
+      try { return JSON.parse(localStorage.getItem("cozystudy_schedule") || "{}"); }
+      catch (e) { return {}; }
+    }
+    function saveScheduleData(data) { localStorage.setItem("cozystudy_schedule", JSON.stringify(data)); }
+    function openScheduleModal() {
+      document.getElementById("scheduleDaySelect").value = String(new Date().getDay());
+      renderScheduleSlots();
+      document.getElementById("scheduleModal").classList.remove("hidden");
+    }
+    function closeScheduleModal() { document.getElementById("scheduleModal").classList.add("hidden"); }
+
+    function getTodaySubjectSeconds(subjName) {
+      const todaySubjects = getDayData(getDateStr()).subjects || {};
+      if (!subjName) return 0;
+      const target = subjName.trim().toLowerCase();
+      let sum = 0;
+      for (const [k, v] of Object.entries(todaySubjects)) {
+        if (k.trim().toLowerCase() === target || k.trim().toLowerCase().includes(target) || target.includes(k.trim().toLowerCase())) {
+          sum += (v || 0);
+        }
+      }
+      return sum;
+    }
+
+    function renderScheduleSlots() {
+      const dayKey = document.getElementById("scheduleDaySelect").value;
+      const daySched = getScheduleData()[dayKey] || {};
+      document.getElementById("scheduleSlots").innerHTML = TIME_SLOTS.map(slot => {
+        const subj = daySched[slot] || "";
+        const doneSec = subj ? getTodaySubjectSeconds(subj) : 0;
+        return `
+          <div class="slot-row ${subj ? "filled" : ""}">
+            <div class="slot-time">${slot}</div>
+            <div>
+              ${subj
+                ? `<span class="slot-subject">📖 ${subj}</span>
+                   <span class="slot-progressed">⏱️ อ่านไปแล้ว ${formatStudyTime(doneSec)}</span>`
+                : `<span class="slot-empty-text">— ว่าง —</span>`}
+            </div>
+            <div class="slot-actions row">
+              ${subj ? `<button class="primary sm" onclick="useScheduledSubject('${subj.replace(/'/g, "\\'")}')">▶ อ่านวิชานี้</button>` : ""}
+              <button class="sm" onclick="editSlot('${slot}')">${subj ? "แก้ไข" : "+ เพิ่มวิชา"}</button>
+              ${subj ? `<button class="sm danger" onclick="clearSlot('${slot}')">ลบ</button>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function editSlot(slot) {
+      const dayKey = document.getElementById("scheduleDaySelect").value;
+      const allSched = getScheduleData();
+      if (!allSched[dayKey]) allSched[dayKey] = {};
+      const current = allSched[dayKey][slot] || "";
+      const menuText =
+        `ใส่ชื่อวิชาสำหรับช่วงเวลา ${slot} น.\n` +
+        STUDY_SUBJECTS.map((s, idx) => `${idx + 1}. ${s}`).join("\n") +
+        `\n(พิมพ์ตัวเลข 1-${STUDY_SUBJECTS.length} หรือพิมพ์ชื่อวิชาเองได้เลย):`;
+      const rawInput = prompt(menuText, current);
+      if (rawInput === null) return;
+      const trimmed = rawInput.trim();
+      if (!trimmed) {
+        delete allSched[dayKey][slot];
+      } else {
+        const num = parseInt(trimmed, 10);
+        if (/^\d+$/.test(trimmed) && num >= 1 && num <= STUDY_SUBJECTS.length) {
+          allSched[dayKey][slot] = STUDY_SUBJECTS[num - 1];
+        } else {
+          allSched[dayKey][slot] = trimmed;
+        }
+      }
+      saveScheduleData(allSched);
+      renderScheduleSlots();
+    }
+
+    function clearSlot(slot) {
+      const dayKey = document.getElementById("scheduleDaySelect").value;
+      const allSched = getScheduleData();
+      if (allSched[dayKey]) { delete allSched[dayKey][slot]; saveScheduleData(allSched); renderScheduleSlots(); }
+    }
+
+    function copyScheduleToAllDays() {
+      const dayKey = document.getElementById("scheduleDaySelect").value;
+      const allSched = getScheduleData();
+      const template = allSched[dayKey] || {};
+      if (!confirm("ต้องการนำตารางของวันนี้ไปใช้กับทุกวันในสัปดาห์ใช่ไหม?")) return;
+      for (let d = 0; d <= 6; d++) allSched[String(d)] = { ...template };
+      saveScheduleData(allSched);
+      alert("คัดลอกตารางไปทุกวันเรียบร้อยแล้ว!");
+    }
+
+    function useScheduledSubject(subj) {
+      document.getElementById("myGoal").value = subj;
+      updateMySubject(subj);
+      closeScheduleModal();
+    }
+
+    let roomState = {
+      users: [],
+      messages: [],
+      timer: { duration: 25 * 60, left: 25 * 60, running: false, mode: "กำลังโฟกัส" }
+    };
+
+    const setStatus = (msg) => document.getElementById("statusMsg").textContent = msg;
+    const genCode = () => Math.random().toString(36).substring(2, 8).toUpperCase();
+
+    function syncProfileFromInputs() {
+      const typedName = document.getElementById("myName").value.trim();
+      if (typedName) {
+        myInfo.name = typedName;
+        localStorage.setItem("cozystudy_my_name", typedName);
+      }
+      const typedGoal = document.getElementById("myGoal").value.trim();
+      if (typedGoal) {
+        myInfo.goal = typedGoal;
+        localStorage.setItem("cozystudy_my_goal", typedGoal);
+      }
+      const tData = getDayData(getDateStr());
+      myInfo.todaySec = tData.total;
+      myInfo.subjects = tData.subjects;
+      myInfo.logs = tData.logs;
+    }
+
+    function changeMyNameInRoom() {
+      const nextName = prompt("ใส่ชื่อใหม่ที่ต้องการใช้ในห้อง:", myInfo.name);
+      if (nextName === null) return;
+      const clean = nextName.trim();
+      if (!clean) return;
+      const oldName = myInfo.name;
+      myInfo.name = clean;
+      localStorage.setItem("cozystudy_my_name", clean);
+      document.getElementById("myName").value = clean;
+
+      if (isHost) {
+        const me = roomState.users.find(u => u.id === myInfo.id);
+        if (me) me.name = clean;
+        roomState.messages.push({ sender: "ระบบ", text: `${oldName} เปลี่ยนชื่อเป็น ${clean}` });
+        broadcastState();
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: "rename", id: myInfo.id, oldName, newName: clean });
+      }
+      renderUI();
+    }
+
+    function updateMySubject(newSubj) {
+      if (activeSessionSec > 0 && activeSessionSubject && activeSessionSubject !== newSubj.trim()) {
+        commitCurrentSessionLog();
+      }
+      const val = (newSubj || "").trim() || STUDY_SUBJECTS[0];
+      myInfo.goal = val;
+      localStorage.setItem("cozystudy_my_goal", val);
+      const roomInput = document.getElementById("activeSubjectInput");
+      if (roomInput) roomInput.value = val;
+      syncDropdownToSubject(val);
+      pushUserUpdateToRoom();
+      renderUI();
+    }
+
+    function pushUserUpdateToRoom() {
+      const payloadUser = {
+        id: myInfo.id,
+        name: myInfo.name,
+        goal: myInfo.goal,
+        todaySec: myInfo.todaySec,
+        subjects: myInfo.subjects,
+        logs: myInfo.logs
+      };
+      if (isHost) {
+        const idx = roomState.users.findIndex(u => u.id === myInfo.id);
+        if (idx >= 0) roomState.users[idx] = { ...roomState.users[idx], ...payloadUser };
+        else roomState.users.push(payloadUser);
+        broadcastState();
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({
+          type: "updateUser",
+          ...payloadUser
+        });
+      }
+    }
+
+    document.getElementById("btnCreate").onclick = () => {
+      syncProfileFromInputs();
+      connectToRoom(genCode(), true);
+    };
+
+    document.getElementById("btnCreateCustom").onclick = () => {
+      syncProfileFromInputs();
+      const custom = prompt("ตั้งรหัสห้องถาวร (ตัวอักษร/ตัวเลข 3-12 ตัว เช่น MED2026):");
+      if (!custom) return;
+      const code = custom.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (code.length < 3) return alert("รหัสห้องสั้นเกินไปครับ");
+      connectToRoom(code, true);
+    };
+
+    document.getElementById("btnJoin").onclick = () => {
+      syncProfileFromInputs();
+      const code = document.getElementById("joinCode").value.trim().toUpperCase();
+      if (!code) return setStatus("กรุณากรอกรหัสห้อง");
+      connectToRoom(code, false);
+    };
+
+    function connectToRoom(code, preferHost) {
+      manualLeave = false;
+      currentRoomCode = code;
+      localStorage.setItem(ACTIVE_ROOM_KEY, code);
+      saveRoomToList(code);
+      setStatus("กำลังเชื่อมต่อห้องถาวร...");
+
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+
+      peer = new Peer(PREFIX + code);
+      peer.on("open", () => {
+        isHost = true;
+        const existingIdx = roomState.users.findIndex(u => u.id === myInfo.id);
+        const meObj = { ...myInfo };
+        if (existingIdx >= 0) roomState.users[existingIdx] = meObj;
+        else roomState.users.push(meObj);
+
+        if (!preferHost) {
+          roomState.messages.push({ sender: "ระบบ", text: `${myInfo.name} เปิดห้องถาวร ${code}` });
+        }
+        enterRoomUI(code);
+
+        peer.on("connection", (conn) => {
+          connections.push(conn);
+          conn.send({ type: "sync", state: roomState });
+          conn.on("data", (data) => handleHostReceive(conn, data));
+          conn.on("close", () => {
+            connections = connections.filter(c => c !== conn);
+          });
+        });
+      });
+
+      peer.on("error", (err) => {
+        if (err.type === "unavailable-id") {
+          joinAsGuest(code);
+        } else {
+          setStatus("เชื่อมต่อไม่ได้ชั่วคราว ลองใหม่อีกครั้ง");
+        }
+      });
+    }
+
+    function joinAsGuest(code) {
+      isHost = false;
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+      peer = new Peer();
+      peer.on("open", () => {
+        hostConn = peer.connect(PREFIX + code);
+        hostConn.on("open", () => {
+          enterRoomUI(code);
+          hostConn.send({ type: "join", user: myInfo });
+        });
+        hostConn.on("data", (data) => {
+          if (data.type === "sync") {
+            roomState = data.state;
+            renderUI();
+          }
+        });
+        hostConn.on("close", () => {
+          if (!manualLeave) {
+            setTimeout(() => { if (!manualLeave && currentRoomCode) connectToRoom(currentRoomCode, false); }, 2000);
+          }
+        });
+      });
+      peer.on("error", () => {
+        if (!manualLeave) {
+          setTimeout(() => { if (!manualLeave && currentRoomCode) connectToRoom(currentRoomCode, false); }, 2500);
+        }
+      });
+    }
+
+    function handleHostReceive(conn, data) {
+      if (data.type === "join") {
+        conn.peerUid = data.user.id;
+        const idx = roomState.users.findIndex(u => u.id === data.user.id);
+        if (idx >= 0) roomState.users[idx] = { ...roomState.users[idx], ...data.user };
+        else roomState.users.push(data.user);
+      } else if (data.type === "rename") {
+        const u = roomState.users.find(user => user.id === data.id);
+        if (u) u.name = data.newName;
+        roomState.messages.push({ sender: "ระบบ", text: `${data.oldName} เปลี่ยนชื่อเป็น ${data.newName}` });
+      } else if (data.type === "leave") {
+        roomState.users = roomState.users.filter(user => user.id !== data.id);
+        roomState.messages.push({ sender: "ระบบ", text: `${data.name} ออกจากห้อง` });
+      } else if (data.type === "chat") {
+        roomState.messages.push(data.msg);
+      } else if (data.type === "timer") {
+        roomState.timer = data.timer;
+      } else if (data.type === "updateUser") {
+        const u = roomState.users.find(user => user.id === data.id);
+        if (u) {
+          if (data.name !== undefined) u.name = data.name;
+          if (data.todaySec !== undefined) u.todaySec = data.todaySec;
+          if (data.goal !== undefined) u.goal = data.goal;
+          if (data.subjects !== undefined) u.subjects = data.subjects;
+          if (data.logs !== undefined) u.logs = data.logs;
+        }
+      }
+      broadcastState();
+    }
+
+    function broadcastState() {
+      renderUI();
+      connections.forEach(c => { if (c.open) c.send({ type: "sync", state: roomState }); });
+    }
+
+    function sendAction(payload) {
+      if (isHost) {
+        if (payload.type === "chat") roomState.messages.push(payload.msg);
+        if (payload.type === "timer") roomState.timer = payload.timer;
+        broadcastState();
+      } else if (hostConn && hostConn.open) {
+        hostConn.send(payload);
+      }
+    }
+
+    setInterval(() => {
+      const isStudying = roomState.timer.running && roomState.timer.mode !== "พักเบรก";
+
+      if (currentRoomCode && isStudying && roomState.timer.left > 0) {
+        const currentSubj = (document.getElementById("activeSubjectInput").value.trim() || myInfo.goal || STUDY_SUBJECTS[0]);
+        if (activeSessionSubject && activeSessionSubject !== currentSubj) {
+          commitCurrentSessionLog();
+        }
+        activeSessionSubject = currentSubj;
+        activeSessionSec += 1;
+        myInfo.goal = currentSubj;
+        myInfo.todaySec = addStudySecond(currentSubj);
+
+        if (isHost) {
+          const me = roomState.users.find(u => u.id === myInfo.id);
+          if (me) {
+            me.todaySec = myInfo.todaySec;
+            me.goal = myInfo.goal;
+            me.subjects = myInfo.subjects;
+            me.logs = myInfo.logs;
+          }
+        } else if (hostConn && hostConn.open && myInfo.todaySec % 2 === 0) {
+          hostConn.send({
+            type: "updateUser",
+            id: myInfo.id,
+            name: myInfo.name,
+            todaySec: myInfo.todaySec,
+            goal: myInfo.goal,
+            subjects: myInfo.subjects,
+            logs: myInfo.logs
+          });
+        }
+        renderUI();
+      }
+
+      if (isHost && roomState.timer.running) {
+        if (roomState.timer.left > 0) {
+          roomState.timer.left--;
+          broadcastState();
+        } else {
+          roomState.timer.running = false;
+          roomState.messages.push({ sender: "⏰ แจ้งเตือน", text: "หมดเวลาแล้ว! พักสายตากันหน่อย" });
+          broadcastState();
+        }
+      }
+    }, 1000);
+
+    function startTimer() {
+      const currentSubj = (document.getElementById("activeSubjectInput").value.trim() || myInfo.goal || STUDY_SUBJECTS[0]);
+      activeSessionSubject = currentSubj;
+      activeSessionSec = 0;
+      if (roomState.timer.left <= 0) roomState.timer.left = roomState.timer.duration;
+      sendAction({ type: "timer", timer: { ...roomState.timer, running: true } });
+    }
+
+    function pauseTimer() {
+      commitCurrentSessionLog();
+      sendAction({ type: "timer", timer: { ...roomState.timer, running: false } });
+    }
+
+    function resetTimer() {
+      commitCurrentSessionLog();
+      sendAction({ type: "timer", timer: { ...roomState.timer, left: roomState.timer.duration, running: false } });
+    }
+
+    function changeMode(mins, mode) {
+      commitCurrentSessionLog();
+      sendAction({ type: "timer", timer: { duration: mins * 60, left: mins * 60, running: false, mode } });
+    }
+
+    function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      sendAction({ type: "chat", msg: { sender: myInfo.name, text } });
+    }
+
+    function enterRoomUI(code) {
+      setStatus("");
+      document.getElementById("lobby").classList.add("hidden");
+      document.getElementById("room").classList.remove("hidden");
+      document.getElementById("roomCodeDisplay").textContent = code;
+      document.getElementById("activeSubjectInput").value = myInfo.goal;
+      syncDropdownToSubject(myInfo.goal);
+      updateActiveRoomBanner();
+      renderUI();
+    }
+
+    function leaveRoom() {
+      commitCurrentSessionLog();
+      manualLeave = true;
+      localStorage.removeItem(ACTIVE_ROOM_KEY);
+      if (isHost) {
+        roomState.users = roomState.users.filter(u => u.id !== myInfo.id);
+        roomState.messages.push({ sender: "ระบบ", text: `${myInfo.name} ออกจากห้อง` });
+        broadcastState();
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: "leave", id: myInfo.id, name: myInfo.name });
+      }
+      location.reload();
+    }
+
+    window.addEventListener("beforeunload", () => {
+      if (!manualLeave && activeSessionSec > 0 && activeSessionSubject) {
+        commitCurrentSessionLog();
+      }
+    });
+
+    function getStatusIndicator() {
+      if (!roomState.timer.running) return `<span class="status-dot"></span>รอเริ่ม`;
+      if (roomState.timer.mode === "พักเบรก") return `<span class="status-dot break"></span>พักเบรก`;
+      return `<span class="status-dot active"></span>กำลังโฟกัส`;
+    }
+
+    function renderUI() {
+      const m = String(Math.floor(roomState.timer.left / 60)).padStart(2, "0");
+      const s = String(roomState.timer.left % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+      document.getElementById("modeLabel").textContent = `โหมด: ${roomState.timer.mode}`;
+      document.getElementById("roomTodayTime").textContent = `⏱️ เวลารวมวันนี้: ${formatStudyTime(myInfo.todaySec)}`;
+      document.getElementById("myCurrentNameLabel").textContent = myInfo.name;
+
+      const usersToShow = roomState.users.length > 0 ? roomState.users : [myInfo];
+      document.getElementById("userList").innerHTML = usersToShow.map(u => {
+        const isMe = u.id === myInfo.id;
+        const name = isMe ? myInfo.name : u.name;
+        const goal = isMe ? myInfo.goal : (u.goal || STUDY_SUBJECTS[0]);
+        const sec = isMe ? myInfo.todaySec : (u.todaySec || 0);
+        return `
+          <div class="user-card" onclick="openFriendDetail('${u.id}')">
+            <div>
+              <div><strong>${name}</strong> ${isMe ? `<span class="badge">คุณ</span>` : ""}</div>
+              <div class="user-meta">${getStatusIndicator()} · 📖 ${goal}</div>
+            </div>
+            <span class="time-badge">⏱️ ${formatStudyTime(sec)}</span>
+          </div>`;
+      }).join("");
+
+      const chatBox = document.getElementById("chatBox");
+      chatBox.innerHTML = roomState.messages
+        .map(msg => `<div class="chat-msg"><strong>${msg.sender}:</strong> ${msg.text}</div>`)
+        .join("");
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function openFriendDetail(uid) {
+      const u = (uid === myInfo.id)
+        ? myInfo
+        : roomState.users.find(item => item.id === uid);
+      if (!u) return;
+
+      const totalSec = u.todaySec || 0;
+      const entries = Object.entries(u.subjects || {}).sort((a, b) => b[1] - a[1]);
+      const logs = u.logs || [];
+
+      const subjHtml = entries.length > 0
+        ? entries.map(([subj, sec]) => {
+            const pct = totalSec > 0 ? Math.round((sec / totalSec) * 100) : 0;
+            return `
+              <div class="subj-row">
+                <div style="flex:1;">
+                  <div style="display:flex; justify-content:space-between;">
+                    <strong>📖 รวมวิชา${subj}</strong>
+                    <span>${formatStudyTime(sec)} (${pct}%)</span>
+                  </div>
+                  <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+                </div>
+              </div>`;
+          }).join("")
+        : `<div style="color:#8a8572; font-size:13px; margin-top:8px;">ยังไม่มีเวลาสะสมแยกตามวิชาในวันนี้</div>`;
+
+      const logsHtml = logs.length > 0
+        ? `<div style="margin-top:14px; font-size:13px; font-weight:600; color:#ffd000;">📝 บันทึกแต่ละรอบของวันนี้:</div>` +
+          logs.map(l => `
+            <div class="log-item">
+              <span>วันนี้อ่าน<strong>${l.subject}</strong> <strong>${formatStudyTime(l.seconds)}</strong></span>
+              <span style="color:#9c9783; font-size:12px;">${l.time || ""}</span>
+            </div>`).join("")
+        : `<div style="margin-top:12px; color:#8a8572; font-size:12px;">💡 เมื่อกดหยุดชั่วคราว/รีเซ็ต/เปลี่ยนวิชา รอบที่อ่านเสร็จจะขึ้นในรายการนี้ทันที</div>`;
+
+      document.getElementById("friendDetailTitle").textContent = `👤 ${u.name}`;
+      document.getElementById("friendDetailBody").innerHTML = `
+        <div class="stat-box" style="margin-bottom:12px;">
+          <div style="font-size:12px; color:#b5b09c;">เวลารวมวันนี้</div>
+          <div class="val">${formatStudyTime(totalSec)}</div>
+        </div>
+        <div style="font-size:13px; margin-bottom:10px;">
+          <strong>🎯 วิชาที่กำลังอ่านตอนนี้:</strong> <span class="badge">${u.goal || STUDY_SUBJECTS[0]}</span>
+        </div>
+        <div style="font-size:13px; font-weight:600; color:#ffd000;">📚 สรุปรายวิชาวันนี้:</div>
+        ${subjHtml}
+        ${logsHtml}
+      `;
+      document.getElementById("friendDetailModal").classList.remove("hidden");
+    }
+
+    function closeFriendDetailModal() {
+      document.getElementById("friendDetailModal").classList.add("hidden");
+    }
+
+    function copyCode() {
+      const code = document.getElementById("roomCodeDisplay").textContent;
+      navigator.clipboard.writeText(code);
+      alert("คัดลอกรหัสห้องถาวร " + code + " แล้ว!");
+    }
+
+    // เข้าห้องเดิมให้อัตโนมัติเมื่อเปิดเว็บหรือรีเฟรช
+    const autoRoom = localStorage.getItem(ACTIVE_ROOM_KEY);
+    if (autoRoom) {
+      connectToRoom(autoRoom, false);
+    } else {
+      updateActiveRoomBanner();
+    }
+  </script>
+</body>
+</html>
