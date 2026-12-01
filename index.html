@@ -344,7 +344,8 @@
       goal: STUDY_SUBJECTS[0],
       todaySec: 0,
       subjects: {},
-      logs: []
+      logs: [],
+      timerMins :25
     };
     localStorage.setItem("cozystudy_my_uid", myInfo.id);
     document.getElementById("myGoal").value = myInfo.goal;
@@ -752,7 +753,8 @@
         goal: myInfo.goal,
         todaySec: myInfo.todaySec,
         subjects: myInfo.subjects,
-        logs: myInfo.logs
+        logs: myInfo.logs,
+        timerMins: Math.ceil(roomState.timer.left/60)
       };
       if (isHost) {
         const idx = roomState.users.findIndex(u => u.id === myInfo.id);
@@ -1032,7 +1034,7 @@
           <div class="user-card" onclick="openFriendDetail('${u.id}')">
             <div>
               <div><strong>${name}</strong> ${isMe ? `<span class="badge">คุณ</span>` : ""}</div>
-              <div class="user-meta">${getStatusIndicator()} · 📖 ${goal}</div>
+              <div class="user-meta">${getStatusIndicator()} (${isMe ? Math.ceil(roomState.timer.left/60) :(u.timerMins || 25)} น.) · 📖 ${goal}</div>
             </div>
             <span class="time-badge">⏱️ ${formatStudyTime(sec)}</span>
           </div>`;
