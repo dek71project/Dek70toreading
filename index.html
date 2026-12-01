@@ -22,6 +22,7 @@
     button.stats-btn { background: #25241b; color: #ffd000; border: 1px solid #575232; }
     button.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
     .row { display: flex; gap: 8px; align-items: center; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .hidden { display: none !important; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .timer-box { grid-column: span 2; text-align: center; }
@@ -49,7 +50,6 @@
     .user-card:hover { background: #222119; border-color: #ffd000; }
     .user-meta { font-size: 12px; color: #b5b09c; margin-top: 2px; }
     .badge { background: rgba(255, 208, 0, 0.15); color: #ffd000; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
-    .friend-badge { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; padding: 2px 8px; border-radius: 6px; font-size: 11px; }
     .perm-badge { background: rgba(255, 208, 0, 0.18); color: #ffd838; border: 1px solid rgba(255, 208, 0, 0.35); padding: 2px 8px; border-radius: 6px; font-size: 11px; }
     .time-badge { background: #ffd000; color: #141412; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: #777568; }
@@ -97,7 +97,7 @@
     .slot-empty-text { font-size: 13px; color: #6e6b5c; }
 
     @media (max-width: 600px) {
-      .grid { grid-template-columns: 1fr; }
+      .grid, .two-col { grid-template-columns: 1fr; }
       .timer-box { grid-column: span 1; }
       .summary-cards { grid-template-columns: 1fr; }
       .slot-row { grid-template-columns: 80px 1fr; }
@@ -107,10 +107,10 @@
 </head>
 <body>
   <div class="container">
-    <!-- หน้าล็อบบี้ / หน้าเข้าห้อง -->
+    <!-- หน้าล็อบบี้ / หน้าเข้าห้อง (ก่อนเข้าห้องเรียนจับเวลา) -->
     <div id="lobby" class="card">
-      <h1>📚 Dek 70 </h1>
-      <p style="color:#b5b09c; font-size:14px;"> ห้องนี้เป็นห้องอ่านหนังสือ สามารถกดเลือกวิชาที่อยากอ่านได้ตามใจชอบ และยังสามารถดูเวลาย้อนหลังได้ตลอดเวลา </p>
+      <h1>🚪 Dek 70 · หน้าเข้าห้องอ่านหนังสือ</h1>
+      <p style="color:#b5b09c; font-size:14px;">ตั้งค่าชื่อ วิชา ประเภทห้อง และขีดจำกัดคนก่อนเข้าห้อง พอเข้าปุ๊บจะเปิดหน้าเรียนจับเวลาทันที</p>
 
       <div class="row" style="flex-wrap: wrap; margin-bottom: 14px;">
         <div class="total-today" id="lobbyTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</div>
@@ -138,28 +138,51 @@
 
       <input id="myName" placeholder="ชื่อเล่นของคุณ (เช่น แก้ม)">
 
+      <div class="two-col">
+        <div>
+          <label style="font-size:13px; color:#ffd000; font-weight:600;">🔒 แบบห้อง:</label>
+          <select id="roomPrivacySelect" onchange="onRoomPrivacyChange()">
+            <option value="private">ห้องส่วนตัว (Personal / เข้าด้วยรหัส)</option>
+            <option value="public">ห้องทั่วไป (เปิดให้คนมีรหัสเข้าร่วม)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:13px; color:#ffd000; font-weight:600;">👥 ขีดจำกัดจำนวนคนในห้อง:</label>
+          <select id="roomMaxUsersSelect">
+            <option value="1">1 คน (ส่วนตัวคนเดียว)</option>
+            <option value="2">2 คน</option>
+            <option value="4">4 คน</option>
+            <option value="6" selected>6 คน</option>
+            <option value="10">10 คน</option>
+            <option value="20">20 คน</option>
+          </select>
+        </div>
+      </div>
+
       <label style="font-size:13px; color:#ffd000; font-weight:600;">📖 เลือกวิชาที่จะอ่าน:</label>
       <select id="lobbySubjectSelect" onchange="onLobbySubjectSelectChange()"></select>
       <input id="myGoal" placeholder="หรือพิมพ์ชื่อวิชาเอง (เช่น ชีวะ บทระบบประสาท)">
 
       <div class="row" style="flex-wrap: wrap;">
-        <button id="btnCreate" class="primary" style="flex:1; padding:13px;">✨ สร้างห้องถาวรใหม่</button>
+        <button id="btnCreate" class="primary" style="flex:1; padding:13px;">✨ สร้างห้องแล้วเข้าเรียนเลย</button>
         <button id="btnCreateCustom" class="stats-btn" style="padding:13px;">🏷️ ตั้งรหัสห้องเอง</button>
       </div>
 
       <hr style="border:none; border-top:1px solid #2e2d24; margin:20px 0;">
       <div class="row">
-        <input id="joinCode" placeholder="กรอกรหัสห้อง (เช่น STUDY01 หรือรหัส 6 หลัก)" style="margin:0; text-transform:uppercase;">
-        <button id="btnJoin" class="primary" style="white-space:nowrap; padding:12px 20px;">เข้าห้อง</button>
+        <input id="joinCode" placeholder="กรอกรหัสห้องเพื่อเข้าเรียน (เช่น STUDY01)" style="margin:0; text-transform:uppercase;">
+        <button id="btnJoin" class="primary" style="white-space:nowrap; padding:12px 20px;">เข้าห้องเรียน</button>
       </div>
       <p id="statusMsg" style="color:#ff7575; font-size:14px; margin-bottom:0;"></p>
     </div>
 
-    <!-- หน้าห้องอ่านหนังสือ -->
+    <!-- หน้าเรียนจับเวลา (เมื่อเข้าห้องแล้ว) -->
     <div id="room" class="hidden">
       <div class="card row" style="justify-content: space-between; flex-wrap: wrap;">
         <div class="row" style="flex-wrap: wrap;">
-          <span>ห้องถาวร: <strong id="roomCodeDisplay" style="font-size:18px; letter-spacing:1px; color:#ffd000;">------</strong></span>
+          <span>ห้อง: <strong id="roomCodeDisplay" style="font-size:18px; letter-spacing:1px; color:#ffd000;">------</strong></span>
+          <span class="badge" id="roomPrivacyBadge">ส่วนตัว</span>
+          <span class="badge" id="roomCapacityBadge">0/6 คน</span>
           <button class="sm" onclick="copyCode()">คัดลอกรหัส</button>
           <button class="sm stats-btn" onclick="changeMyNameInRoom()">✏️ เปลี่ยนชื่อ (<span id="myCurrentNameLabel">-</span>)</button>
         </div>
@@ -168,7 +191,7 @@
           <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
           <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
           <button class="sm danger" onclick="deleteCurrentRoomAndExit()" title="ลบห้องออกจากรายการถาวร">🗑️ ลบห้อง</button>
-          <button class="danger" onclick="leaveRoom()">ออกจากห้อง</button>
+          <button class="danger" onclick="leaveRoom()">กลับหน้าเข้าห้อง</button>
         </div>
       </div>
 
@@ -221,7 +244,7 @@
     </div>
   </div>
 
-  <!-- Modal 0: ดูรายละเอียดเวลาและวิชาของเพื่อนถาวร (แบบเดียวกับที่ดูของตัวเอง) -->
+  <!-- Modal 0: ดูรายละเอียดเวลาและวิชาของเพื่อนถาวร -->
   <div id="friendDetailModal" class="modal-overlay hidden" onclick="if(event.target===this) closeFriendDetailModal()">
     <div class="modal-content" style="max-width:520px;">
       <div class="row" style="justify-content:space-between;">
@@ -364,6 +387,16 @@
       }
     }
 
+    function onRoomPrivacyChange() {
+      const privacy = document.getElementById("roomPrivacySelect").value;
+      const maxSel = document.getElementById("roomMaxUsersSelect");
+      if (privacy === "private") {
+        maxSel.value = "1";
+      } else if (maxSel.value === "1") {
+        maxSel.value = "6";
+      }
+    }
+
     populateSubjectDropdowns();
 
     const PREFIX = "cozystudy-perm-";
@@ -414,7 +447,7 @@
     syncDropdownToSubject(myInfo.goal);
     document.getElementById("myFriendCodeDisplay").textContent = myInfo.id;
 
-    // ระบบเพื่อนถาวร (เก็บถาวรในเครื่องและผสานข้อมูลเก่าอัตโนมัติ)
+    // ระบบเพื่อนถาวร
     function getMyFriends() {
       let permList = [];
       let legacyList = [];
@@ -723,7 +756,7 @@
     }
     function quickJoinSaved(code) {
       document.getElementById("joinCode").value = code;
-      connectToRoom(code, false);
+      connectToRoom(code, false, null, null);
     }
     renderSavedRooms();
 
@@ -939,12 +972,22 @@
     }
 
     let roomState = {
+      privacy: "private",
+      maxUsers: 6,
       users: [],
       messages: []
     };
 
     const setStatus = (msg) => document.getElementById("statusMsg").textContent = msg;
     const genCode = () => Math.random().toString(36).substring(2, 8).toUpperCase();
+
+    function getSelectedLobbyRoomConfig() {
+      const privacy = document.getElementById("roomPrivacySelect").value || "private";
+      let maxUsers = parseInt(document.getElementById("roomMaxUsersSelect").value || "6", 10);
+      if (privacy === "private") maxUsers = 1;
+      if (isNaN(maxUsers) || maxUsers < 1) maxUsers = 6;
+      return { privacy, maxUsers };
+    }
 
     function syncProfileFromInputs() {
       const typedName = document.getElementById("myName").value.trim();
@@ -1029,7 +1072,8 @@
     document.getElementById("btnCreate").onclick = () => {
       syncProfileFromInputs();
       resetMyScreenTimerFresh(25, "กำลังโฟกัส");
-      connectToRoom(genCode(), true);
+      const cfg = getSelectedLobbyRoomConfig();
+      connectToRoom(genCode(), true, cfg.privacy, cfg.maxUsers);
     };
 
     document.getElementById("btnCreateCustom").onclick = () => {
@@ -1039,7 +1083,8 @@
       const code = custom.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       if (code.length < 3) return alert("รหัสห้องสั้นเกินไปครับ");
       resetMyScreenTimerFresh(25, "กำลังโฟกัส");
-      connectToRoom(code, true);
+      const cfg = getSelectedLobbyRoomConfig();
+      connectToRoom(code, true, cfg.privacy, cfg.maxUsers);
     };
 
     document.getElementById("btnJoin").onclick = () => {
@@ -1047,33 +1092,36 @@
       const code = document.getElementById("joinCode").value.trim().toUpperCase();
       if (!code) return setStatus("กรุณากรอกรหัสห้อง");
       resetMyScreenTimerFresh(25, "กำลังโฟกัส");
-      connectToRoom(code, false);
+      connectToRoom(code, false, null, null);
     };
 
-    function connectToRoom(code, preferHost) {
+    function connectToRoom(code, preferHost, privacyOverride, maxUsersOverride) {
       manualLeave = false;
       currentRoomCode = code;
       saveRoomToList(code);
-      setStatus("กำลังเชื่อมต่อห้องถาวร...");
+      setStatus("กำลังเชื่อมต่อห้อง...");
 
       if (peer) { try { peer.destroy(); } catch (e) {} }
+
+      const activePrivacy = privacyOverride || (document.getElementById("roomPrivacySelect").value || "private");
+      const activeMaxUsers = maxUsersOverride || (activePrivacy === "private" ? 1 : parseInt(document.getElementById("roomMaxUsersSelect").value || "6", 10));
 
       peer = new Peer(PREFIX + code);
       peer.on("open", () => {
         isHost = true;
+        roomState.privacy = activePrivacy;
+        roomState.maxUsers = activeMaxUsers;
         const existingIdx = roomState.users.findIndex(u => u.id === myInfo.id);
         const meObj = getMySnapshot();
         if (existingIdx >= 0) roomState.users[existingIdx] = meObj;
         else roomState.users.push(meObj);
 
         if (!preferHost) {
-          roomState.messages.push({ sender: "ระบบ", text: `${myInfo.name} เปิดห้องถาวร ${code}` });
+          roomState.messages.push({ sender: "ระบบ", text: `${myInfo.name} เปิดห้อง ${code} (${activePrivacy === "private" ? "ส่วนตัว" : "ทั่วไป"} · จำกัด ${activeMaxUsers} คน)` });
         }
         enterRoomUI(code);
 
         peer.on("connection", (conn) => {
-          connections.push(conn);
-          conn.send({ type: "sync", state: roomState });
           conn.on("data", (data) => handleHostReceive(conn, data));
           conn.on("close", () => {
             connections = connections.filter(c => c !== conn);
@@ -1100,20 +1148,32 @@
       peer = new Peer();
       peer.on("open", () => {
         hostConn = peer.connect(PREFIX + code);
+        let entered = false;
         hostConn.on("open", () => {
-          enterRoomUI(code);
           hostConn.send({ type: "join", user: getMySnapshot() });
         });
         hostConn.on("data", (data) => {
+          if (data.type === "rejected") {
+            setStatus(data.reason || "ห้องเต็มหรือเป็นห้องส่วนตัว");
+            manualLeave = true;
+            try { hostConn.close(); } catch (e) {}
+            try { peer.destroy(); } catch (e) {}
+            return;
+          }
           if (data.type === "sync") {
             roomState = data.state;
-            renderUI();
+            if (!entered) {
+              entered = true;
+              enterRoomUI(code);
+            } else {
+              renderUI();
+            }
           }
         });
         hostConn.on("close", () => {
-          if (!manualLeave) {
+          if (!manualLeave && entered) {
             setStatus("การเชื่อมต่อหลุด กำลังลองเชื่อมต่อใหม่...");
-            setTimeout(() => { if (!manualLeave && currentRoomCode) connectToRoom(currentRoomCode, false); }, 2500);
+            setTimeout(() => { if (!manualLeave && currentRoomCode) connectToRoom(currentRoomCode, false, null, null); }, 2500);
           }
         });
       });
@@ -1124,11 +1184,22 @@
 
     function handleHostReceive(conn, data) {
       if (data.type === "join") {
+        const alreadyIn = roomState.users.some(u => u.id === data.user.id);
+        const cap = roomState.maxUsers || 6;
+        if (!alreadyIn && roomState.users.length >= cap) {
+          conn.send({
+            type: "rejected",
+            reason: `ห้องนี้เต็มแล้ว (ขีดจำกัด ${cap} คน)`
+          });
+          return;
+        }
+        if (!connections.includes(conn)) connections.push(conn);
         conn.peerUid = data.user.id;
         const idx = roomState.users.findIndex(u => u.id === data.user.id);
         if (idx >= 0) roomState.users[idx] = { ...roomState.users[idx], ...data.user };
         else roomState.users.push(data.user);
         roomState.messages.push({ sender: "ระบบ", text: `${data.user.name} เข้าร่วมโต๊ะอ่านหนังสือ` });
+        conn.send({ type: "sync", state: roomState });
       } else if (data.type === "rename") {
         const u = roomState.users.find(user => user.id === data.id);
         if (u) u.name = data.newName;
@@ -1296,6 +1367,13 @@
       document.getElementById("myCurrentNameLabel").textContent = myInfo.name;
 
       const usersToShow = roomState.users.length > 0 ? roomState.users : [getMySnapshot()];
+      const cap = roomState.maxUsers || 6;
+      const privLabel = roomState.privacy === "private" ? "🔒 ส่วนตัว" : "🌐 ทั่วไป";
+      const privBadge = document.getElementById("roomPrivacyBadge");
+      const capBadge = document.getElementById("roomCapacityBadge");
+      if (privBadge) privBadge.textContent = privLabel;
+      if (capBadge) capBadge.textContent = `${usersToShow.length}/${cap} คน`;
+
       document.getElementById("userList").innerHTML = usersToShow.map(u => {
         const isMe = u.id === myInfo.id;
         const name = isMe ? myInfo.name : u.name;
@@ -1399,7 +1477,7 @@
     function copyCode() {
       const code = document.getElementById("roomCodeDisplay").textContent;
       navigator.clipboard.writeText(code);
-      alert("คัดลอกรหัสห้องถาวร " + code + " แล้ว!");
+      alert("คัดลอกรหัสห้อง " + code + " แล้ว!");
     }
   </script>
 </body>
