@@ -50,6 +50,7 @@
     .user-meta { font-size: 12px; color: #b5b09c; margin-top: 2px; }
     .badge { background: rgba(255, 208, 0, 0.15); color: #ffd000; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
     .friend-badge { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; padding: 2px 8px; border-radius: 6px; font-size: 11px; }
+    .perm-badge { background: rgba(255, 208, 0, 0.18); color: #ffd838; border: 1px solid rgba(255, 208, 0, 0.35); padding: 2px 8px; border-radius: 6px; font-size: 11px; }
     .time-badge { background: #ffd000; color: #141412; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: #777568; }
     .status-dot.active { background: #ffd000; box-shadow: 0 0 6px #ffd000; }
@@ -115,17 +116,17 @@
         <div class="total-today" id="lobbyTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</div>
         <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
         <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
-        <button class="stats-btn" onclick="openFriendsModal()">🤝 จัดการเพื่อน (<span id="lobbyFriendCount">0</span>)</button>
+        <button class="stats-btn" onclick="openFriendsModal()">🤝 เพื่อนถาวร (<span id="lobbyFriendCount">0</span>)</button>
       </div>
 
-      <!-- เมนูแสดงเพื่อนบนหน้าเข้าห้องทันที -->
+      <!-- เมนูแสดงเพื่อนถาวรบนหน้าเข้าห้องทันที -->
       <div class="lobby-friend-box">
         <div class="lobby-friend-head">
           <div>
-            <strong style="color:#ffd000; font-size:14px;">👥 เมนูเพื่อน (ดูว่าเพื่อนอ่านไปเท่าไหร่แล้ว)</strong>
-            <div style="font-size:12px; color:#b5b09c;">จิ้มที่ชื่อเพื่อนเพื่อดูเวลาแยกวิชา & รอบที่อ่าน</div>
+            <strong style="color:#ffd000; font-size:14px;">👥 เมนูเพื่อนถาวร (ดูว่าเพื่อนอ่านไปเท่าไหร่แล้ว)</strong>
+            <div style="font-size:12px; color:#b5b09c;">บันทึกถาวรไม่หาย · จิ้มที่ชื่อเพื่อนเพื่อดูเวลาแยกวิชา & รอบที่อ่าน</div>
           </div>
-          <button type="button" class="sm stats-btn" onclick="openFriendsModal()">+ เพิ่มเพื่อน / รหัสฉัน</button>
+          <button type="button" class="sm stats-btn" onclick="openFriendsModal()">+ เพิ่มเพื่อนถาวร / รหัสฉัน</button>
         </div>
         <div id="lobbyFriendMenuList" class="user-cards"></div>
       </div>
@@ -163,7 +164,7 @@
           <button class="sm stats-btn" onclick="changeMyNameInRoom()">✏️ เปลี่ยนชื่อ (<span id="myCurrentNameLabel">-</span>)</button>
         </div>
         <div class="row" style="flex-wrap: wrap;">
-          <button class="stats-btn" onclick="openFriendsModal()">🤝 เพื่อน (<span id="roomFriendCount">0</span>)</button>
+          <button class="stats-btn" onclick="openFriendsModal()">🤝 เพื่อนถาวร (<span id="roomFriendCount">0</span>)</button>
           <button class="stats-btn" onclick="openScheduleModal()">📅 ตารางเวลา</button>
           <button class="stats-btn" onclick="openStatsModal()">📊 สถิติรายเดือน</button>
           <button class="sm danger" onclick="deleteCurrentRoomAndExit()" title="ลบห้องออกจากรายการถาวร">🗑️ ลบห้อง</button>
@@ -172,7 +173,7 @@
       </div>
 
       <div class="grid">
-        <!-- ตัวจับเวลาแยกหน้าจอ / แยกอิสระของเรา (เริ่มใหม่เมื่อเข้าห้องหรือรีเซ็ต ไม่ดึงเวลาเพื่อน) -->
+        <!-- ตัวจับเวลาแยกหน้าจอ / แยกอิสระของเรา -->
         <div class="card timer-box">
           <div style="margin-bottom: 8px;">
             <span class="total-today" id="roomTodayTime">⏱️ เวลารวมวันนี้: 0 วินาที</span>
@@ -202,7 +203,7 @@
         <div class="card">
           <div class="row" style="justify-content:space-between; margin-bottom:10px;">
             <h3 style="margin:0;">👥 เพื่อนร่วมโต๊ะ</h3>
-            <span style="font-size:12px; color:#b5b09c;">จิ้มชื่อเพื่อดูเวลา · กดเพิ่มเพื่อนได้</span>
+            <span style="font-size:12px; color:#b5b09c;">จิ้มชื่อเพื่อดูเวลา · กดเพิ่มเพื่อนถาวรได้</span>
           </div>
           <div class="user-cards" id="userList"></div>
         </div>
@@ -220,7 +221,7 @@
     </div>
   </div>
 
-  <!-- Modal 0: ดูรายละเอียดเวลาและวิชาของเพื่อน (แบบเดียวกับที่ดูของตัวเอง) -->
+  <!-- Modal 0: ดูรายละเอียดเวลาและวิชาของเพื่อนถาวร (แบบเดียวกับที่ดูของตัวเอง) -->
   <div id="friendDetailModal" class="modal-overlay hidden" onclick="if(event.target===this) closeFriendDetailModal()">
     <div class="modal-content" style="max-width:520px;">
       <div class="row" style="justify-content:space-between;">
@@ -231,22 +232,22 @@
     </div>
   </div>
 
-  <!-- Modal 0.5: รายชื่อเพื่อนที่เพิ่มไว้ + เพิ่มเพื่อนด้วยรหัส -->
+  <!-- Modal 0.5: รายชื่อเพื่อนถาวร + เพิ่มเพื่อนถาวรด้วยรหัส -->
   <div id="friendsListModal" class="modal-overlay hidden" onclick="if(event.target===this) closeFriendsModal()">
     <div class="modal-content" style="max-width:560px;">
       <div class="row" style="justify-content:space-between;">
-        <h3 style="margin:0;">🤝 เพื่อนของฉัน</h3>
+        <h3 style="margin:0;">🤝 เพื่อนถาวรของฉัน</h3>
         <button class="sm" onclick="closeFriendsModal()">✕ ปิด</button>
       </div>
 
       <div style="background:#141412; border:1px solid #2e2d24; border-radius:12px; padding:12px; margin-top:12px; font-size:12px; color:#b5b09c;">
-        รหัสเพื่อนของคุณ: <strong id="myFriendCodeDisplay" style="color:#ffd000; user-select:all;">-</strong>
+        รหัสเพื่อนถาวรของคุณ: <strong id="myFriendCodeDisplay" style="color:#ffd000; user-select:all;">-</strong>
         <button class="sm" style="margin-left:6px;" onclick="copyMyFriendCode()">คัดลอกรหัสฉัน</button>
       </div>
 
       <form class="row" style="margin-top:12px;" onsubmit="addFriendByCodeSubmit(event)">
-        <input id="friendCodeInput" placeholder="กรอกรหัสเพื่อน (เช่น uid_xxxxxx)" style="margin:0;">
-        <button class="primary" type="submit" style="white-space:nowrap;">+ เพิ่มเพื่อน</button>
+        <input id="friendCodeInput" placeholder="กรอกรหัสเพื่อนถาวร (เช่น uid_xxxxxx)" style="margin:0;">
+        <button class="primary" type="submit" style="white-space:nowrap;">+ เพิ่มเพื่อนถาวร</button>
       </form>
 
       <div id="savedFriendsList" class="user-cards" style="margin-top:14px;"></div>
@@ -366,6 +367,8 @@
     populateSubjectDropdowns();
 
     const PREFIX = "cozystudy-perm-";
+    const PERM_FRIENDS_KEY = "cozystudy_permanent_friends_v1";
+    const LEGACY_FRIENDS_KEY = "cozystudy_friends";
     let peer = null;
     let isHost = false;
     let connections = [];
@@ -376,7 +379,7 @@
     let activeSessionSubject = null;
     let activeSessionSec = 0;
 
-    // ตัวจับเวลาแยกหน้าจอ / แยกอิสระของเรา (ไม่บันทึกค้างข้ามหน้าหรือดึงเวลาเพื่อนมาจับต่อ)
+    // ตัวจับเวลาแยกหน้าจอ / แยกอิสระของเรา
     let myTimer = {
       duration: 25 * 60,
       left: 25 * 60,
@@ -411,13 +414,34 @@
     syncDropdownToSubject(myInfo.goal);
     document.getElementById("myFriendCodeDisplay").textContent = myInfo.id;
 
-    // ระบบเพื่อน (บันทึกไว้ใน localStorage)
+    // ระบบเพื่อนถาวร (เก็บถาวรในเครื่องและผสานข้อมูลเก่าอัตโนมัติ)
     function getMyFriends() {
-      try { return JSON.parse(localStorage.getItem("cozystudy_friends") || "[]"); }
-      catch (e) { return []; }
+      let permList = [];
+      let legacyList = [];
+      try { permList = JSON.parse(localStorage.getItem(PERM_FRIENDS_KEY) || "[]"); } catch (e) {}
+      try { legacyList = JSON.parse(localStorage.getItem(LEGACY_FRIENDS_KEY) || "[]"); } catch (e) {}
+      if (!Array.isArray(permList)) permList = [];
+      if (!Array.isArray(legacyList)) legacyList = [];
+
+      const merged = [...permList];
+      legacyList.forEach(item => {
+        if (item && item.id && !merged.some(f => f.id === item.id)) {
+          merged.push({ ...item, permanent: true, addedAt: item.addedAt || Date.now() });
+        }
+      });
+      if (merged.length !== permList.length) {
+        localStorage.setItem(PERM_FRIENDS_KEY, JSON.stringify(merged));
+      }
+      return merged;
     }
     function saveMyFriends(list) {
-      localStorage.setItem("cozystudy_friends", JSON.stringify(list));
+      const normalized = (list || []).map(f => ({
+        ...f,
+        permanent: true,
+        addedAt: f.addedAt || Date.now()
+      }));
+      localStorage.setItem(PERM_FRIENDS_KEY, JSON.stringify(normalized));
+      localStorage.setItem(LEGACY_FRIENDS_KEY, JSON.stringify(normalized));
       updateFriendCountBadges();
       renderLobbyFriendMenu();
     }
@@ -436,28 +460,31 @@
       if (!userObj || !userObj.id || userObj.id === myInfo.id) return;
       const list = getMyFriends();
       const idx = list.findIndex(f => f.id === userObj.id);
+      const existing = idx >= 0 ? list[idx] : null;
       const snapshot = {
         id: userObj.id,
-        name: userObj.name || "เพื่อน",
-        goal: userObj.goal || STUDY_SUBJECTS[0],
-        todaySec: userObj.todaySec || 0,
-        subjects: userObj.subjects || {},
-        logs: userObj.logs || [],
-        timerMins: userObj.timerMins || Math.ceil(((userObj.timerStatus && userObj.timerStatus.left) || 25 * 60) / 60),
-        timerStatus: userObj.timerStatus || { running: false, mode: "กำลังโฟกัส", left: 25 * 60 },
+        name: userObj.name || (existing && existing.name) || "เพื่อน",
+        goal: userObj.goal || (existing && existing.goal) || STUDY_SUBJECTS[0],
+        todaySec: userObj.todaySec ?? (existing && existing.todaySec) ?? 0,
+        subjects: (userObj.subjects && Object.keys(userObj.subjects).length > 0) ? userObj.subjects : ((existing && existing.subjects) || {}),
+        logs: (userObj.logs && userObj.logs.length > 0) ? userObj.logs : ((existing && existing.logs) || []),
+        timerMins: userObj.timerMins || (existing && existing.timerMins) || Math.ceil(((userObj.timerStatus && userObj.timerStatus.left) || 25 * 60) / 60),
+        timerStatus: userObj.timerStatus || (existing && existing.timerStatus) || { running: false, mode: "กำลังโฟกัส", left: 25 * 60 },
+        permanent: true,
+        addedAt: (existing && existing.addedAt) || Date.now(),
         updatedAt: Date.now()
       };
-      if (idx >= 0) list[idx] = { ...list[idx], ...snapshot };
+      if (idx >= 0) list[idx] = { ...existing, ...snapshot };
       else list.unshift(snapshot);
       saveMyFriends(list);
       renderUI();
       if (!document.getElementById("friendsListModal").classList.contains("hidden")) {
         renderFriendsModalList();
       }
-      alert(`เพิ่ม "${snapshot.name}" เป็นเพื่อนแล้ว!`);
+      alert(`เพิ่ม "${snapshot.name}" เป็นเพื่อนถาวรแล้ว!`);
     }
     function removeFriendById(uid) {
-      if (!confirm("ต้องการลบเพื่อนคนนี้ออกจากรายชื่อใช่ไหม?")) return;
+      if (!confirm("ต้องการลบเพื่อนถาวรคนนี้ออกจากรายชื่อใช่ไหม?")) return;
       saveMyFriends(getMyFriends().filter(f => f.id !== uid));
       renderFriendsModalList();
       renderUI();
@@ -474,10 +501,11 @@
             name: u.name || friends[idx].name,
             goal: u.goal || friends[idx].goal,
             todaySec: u.todaySec ?? friends[idx].todaySec,
-            subjects: u.subjects || friends[idx].subjects,
-            logs: u.logs || friends[idx].logs,
+            subjects: (u.subjects && Object.keys(u.subjects).length > 0) ? u.subjects : (friends[idx].subjects || {}),
+            logs: (u.logs && u.logs.length > 0) ? u.logs : (friends[idx].logs || []),
             timerMins: u.timerMins ?? friends[idx].timerMins,
             timerStatus: u.timerStatus || friends[idx].timerStatus,
+            permanent: true,
             updatedAt: Date.now()
           };
           changed = true;
@@ -490,7 +518,7 @@
       if (!box) return;
       const friends = getMyFriends();
       if (friends.length === 0) {
-        box.innerHTML = `<div style="color:#8a8572; font-size:13px; padding:8px 4px;">ยังไม่มีเพื่อนในรายการ กด "+ เพิ่มเพื่อน / รหัสฉัน" หรือเข้าห้องเพื่อกด "+ เพิ่มเพื่อน" ข้างการ์ดเพื่อนได้เลยครับ</div>`;
+        box.innerHTML = `<div style="color:#8a8572; font-size:13px; padding:8px 4px;">ยังไม่มีเพื่อนถาวรในรายการ กด "+ เพิ่มเพื่อนถาวร / รหัสฉัน" หรือเข้าห้องเพื่อกด "+ เพิ่มเพื่อนถาวร" ข้างการ์ดเพื่อนได้เลยครับ</div>`;
         return;
       }
       box.innerHTML = friends.map(f => {
@@ -502,7 +530,7 @@
         return `
           <div class="user-card" onclick="openFriendDetailById('${data.id}')">
             <div>
-              <div><strong>${data.name}</strong> <span class="friend-badge">เพื่อน</span></div>
+              <div><strong>${data.name}</strong> <span class="perm-badge">เพื่อนถาวร</span></div>
               <div class="user-meta">📖 ${data.goal || STUDY_SUBJECTS[0]} · จับเวลา ${minsVal} น.</div>
             </div>
             <span class="time-badge">⏱️ อ่านไปแล้ว ${formatStudyTime(data.todaySec || 0)}</span>
@@ -518,7 +546,7 @@
     }
     function copyMyFriendCode() {
       navigator.clipboard.writeText(myInfo.id);
-      alert("คัดลอกรหัสเพื่อนของคุณแล้ว: " + myInfo.id);
+      alert("คัดลอกรหัสเพื่อนถาวรของคุณแล้ว: " + myInfo.id);
     }
     function addFriendByCodeSubmit(e) {
       e.preventDefault();
@@ -538,13 +566,15 @@
       if (!list.some(f => f.id === code)) {
         list.unshift({
           id: code,
-          name: `เพื่อน (${code.slice(-4)})`,
+          name: `เพื่อนถาวร (${code.slice(-4)})`,
           goal: STUDY_SUBJECTS[0],
           todaySec: 0,
           subjects: {},
           logs: [],
           timerMins: 25,
-          timerStatus: { running: false, mode: "กำลังโฟกัส", left: 25 * 60 }
+          timerStatus: { running: false, mode: "กำลังโฟกัส", left: 25 * 60 },
+          permanent: true,
+          addedAt: Date.now()
         });
         saveMyFriends(list);
       }
@@ -555,7 +585,7 @@
       const friends = getMyFriends();
       const box = document.getElementById("savedFriendsList");
       if (friends.length === 0) {
-        box.innerHTML = `<div style="color:#8a8572; font-size:13px; text-align:center; padding:16px;">ยังไม่มีเพื่อนในรายการ กด "+ เพิ่มเพื่อน" ข้างการ์ดเพื่อนในห้องได้เลยครับ</div>`;
+        box.innerHTML = `<div style="color:#8a8572; font-size:13px; text-align:center; padding:16px;">ยังไม่มีเพื่อนถาวรในรายการ กด "+ เพิ่มเพื่อนถาวร" ข้างการ์ดเพื่อนในห้องได้เลยครับ</div>`;
         return;
       }
       box.innerHTML = friends.map(f => {
@@ -564,7 +594,7 @@
         return `
           <div class="user-card" onclick="openFriendDetailById('${data.id}')">
             <div>
-              <div><strong>${data.name}</strong> <span class="friend-badge">เพื่อน</span></div>
+              <div><strong>${data.name}</strong> <span class="perm-badge">เพื่อนถาวร</span></div>
               <div class="user-meta">📖 ${data.goal || STUDY_SUBJECTS[0]} · จับเวลา ${data.timerMins || 25} น.</div>
             </div>
             <div class="row">
@@ -574,6 +604,7 @@
           </div>`;
       }).join("");
     }
+    getMyFriends();
     updateFriendCountBadges();
     renderLobbyFriendMenu();
 
@@ -1137,7 +1168,7 @@
       }
     }
 
-    // ตัวจับเวลาแยกอิสระของแต่ละคน (ใครจับเวลาคนนั้น)
+    // ตัวจับเวลาส่วนตัวของแต่ละคน (ใครจับเวลาคนนั้น)
     setInterval(() => {
       if (!myTimer.running) return;
 
@@ -1281,13 +1312,13 @@
               <div>
                 <strong>${name}</strong>
                 ${isMe ? `<span class="badge">คุณ</span>` : ""}
-                ${!isMe && alreadyFriend ? `<span class="friend-badge">เพื่อนแล้ว</span>` : ""}
+                ${!isMe && alreadyFriend ? `<span class="perm-badge">เพื่อนถาวร</span>` : ""}
               </div>
               <div class="user-meta">${getStatusIndicatorForUser(u, isMe)} (${minsVal} น.) · 📖 ${goal}</div>
             </div>
             <div class="row">
               ${!isMe && !alreadyFriend
-                ? `<button type="button" class="sm stats-btn" onclick="addFriendFromUserObj({id:'${u.id}',name:'${String(name).replace(/'/g, "\\'")}',goal:'${String(goal).replace(/'/g, "\\'")}',todaySec:${sec}}, event)">+ เพิ่มเพื่อน</button>`
+                ? `<button type="button" class="sm stats-btn" onclick="addFriendFromUserObj({id:'${u.id}',name:'${String(name).replace(/'/g, "\\'")}',goal:'${String(goal).replace(/'/g, "\\'")}',todaySec:${sec}}, event)">+ เพิ่มเพื่อนถาวร</button>`
                 : ""}
               <span class="time-badge">⏱️ ${formatStudyTime(sec)}</span>
             </div>
@@ -1341,7 +1372,7 @@
 
       const isMe = u.id === myInfo.id;
       const friendBtnHtml = (!isMe && !isFriendId(u.id))
-        ? `<div style="margin-bottom:10px;"><button class="sm stats-btn" onclick="addFriendFromUserObj({id:'${u.id}',name:'${String(u.name).replace(/'/g, "\\'")}',goal:'${String(u.goal || STUDY_SUBJECTS[0]).replace(/'/g, "\\'")}',todaySec:${totalSec}})">+ เพิ่มเป็นเพื่อน</button></div>`
+        ? `<div style="margin-bottom:10px;"><button class="sm stats-btn" onclick="addFriendFromUserObj({id:'${u.id}',name:'${String(u.name).replace(/'/g, "\\'")}',goal:'${String(u.goal || STUDY_SUBJECTS[0]).replace(/'/g, "\\'")}',todaySec:${totalSec}})">+ เพิ่มเป็นเพื่อนถาวร</button></div>`
         : "";
 
       document.getElementById("friendDetailTitle").textContent = `👤 ${u.name}`;
